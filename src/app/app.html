@@ -37,7 +37,8 @@
       <span class="who"><app-icon name="user" />{{ auth.userName() }}</span>
       <button class="account" type="button" (click)="auth.logout()">Sign out</button>
     } @else {
-      <a class="account" routerLink="/sign-in">Sign in</a>
+      <button class="account" type="button" (click)="enter('login')">Sign in</button>
+      <button class="account sign-up" type="button" (click)="enter('register')">Sign up</button>
     }
   </div>
 </header>

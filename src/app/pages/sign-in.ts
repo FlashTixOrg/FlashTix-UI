@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Auth } from '../core/auth';
+import { Auth, localPath } from '../core/auth';
 import { Message } from '../ui/bits';
 
 @Component({
@@ -62,9 +62,5 @@ import { Message } from '../ui/bits';
 export class SignInPage {
   protected readonly auth = inject(Auth);
   readonly next = input<string>();
-  /** Only paths of this site: anything else would be an open redirect. */
-  protected readonly target = computed(() => {
-    const next = this.next() ?? '/';
-    return /^\/(?![/\\])/.test(next) ? next : '/';
-  });
+  protected readonly target = computed(() => localPath(this.next()));
 }

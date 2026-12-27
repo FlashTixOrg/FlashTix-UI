@@ -44,6 +44,9 @@ export class Auth {
   /** Customer sign-up, on the same Keycloak page as sign-in. */
   async register(returnTo: string): Promise<void> {
     await this.ready;
+    if (this.state() === 'unavailable') {
+      return;
+    }
     await this.keycloak?.register({ redirectUri: location.origin + returnTo });
   }
 
@@ -98,6 +101,11 @@ export class Auth {
       this.state.set('unavailable');
     }
   }
+}
+
+/** Only paths of this site: anything else would be an open redirect. */
+export function localPath(path: string | null | undefined): string {
+  return path && /^\/(?![/\\])/.test(path) ? path : '/';
 }
 
 function withTimeout<T>(work: Promise<T>): Promise<T> {

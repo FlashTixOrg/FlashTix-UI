@@ -127,7 +127,23 @@ nav {
   }
 }
 
+.sign-up {
+  border-color: var(--action);
+  background: var(--action);
+  color: var(--on-action);
+
+  &:hover {
+    border-color: var(--action-hover);
+    background: var(--action-hover);
+  }
+}
+
 @media (max-width: 39.99rem) {
+  // The sign-in form links to sign-up.
+  .sign-up {
+    display: none;
+  }
+
   // The name already leads to the events.
   .events {
     display: none !important;
