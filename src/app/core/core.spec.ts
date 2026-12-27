@@ -1,10 +1,12 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { environment } from '../../environments/environment';
 import { saleBadge } from '../ui/event-card';
 import { formatLeft } from '../ui/format';
 import { BookingsApi, EventsApi } from './api';
 import { rolesOf } from './auth';
+import { MockArtworkService } from './artwork';
 import { DiscoveryService } from './discovery';
 import { EventPage, EventSummary } from './models';
 import { describeError } from './problem';
@@ -60,7 +62,7 @@ describe('describeError', () => {
 });
 
 describe('display rules', () => {
-  const at = Date.parse('2026-06-20T10:00:00Z');
+  const at = Date.parse('2026-06-20T10:00:00' + environment.backendUtcOffset);
   const badge = (status: EventSummary['status'], flashSale = false) =>
     saleBadge({ status, flashSale, salesOpenAt: '2026-06-20T12:00:00' }, at).text;
 
@@ -86,5 +88,19 @@ describe('display rules', () => {
       resource_access: { app: { roles: ['admin'] } },
     };
     expect(rolesOf(claims)).toEqual(['CLIENT', 'ADMIN']);
+  });
+});
+
+describe('ArtworkService', () => {
+  const artwork = new MockArtworkService();
+
+  it('finds a photo by category and city, whatever the accents and case', () => {
+    expect(artwork.photoFor('FESTIVAL', 'Fès')?.src).toBe('photos/fes-festival.webp');
+    expect(artwork.photoFor('FESTIVAL', 'FES')?.src).toBe('photos/fes-festival.webp');
+  });
+
+  it('leaves the generated poster in place when nothing fits', () => {
+    expect(artwork.photoFor('MATCH', 'Fès')).toBeNull();
+    expect(artwork.photoFor('MATCH', undefined)).toBeNull();
   });
 });

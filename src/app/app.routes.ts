@@ -33,6 +33,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/sign-in').then((m) => m.SignInPage),
   },
   {
+    path: 'photo-credits',
+    title: 'Photo credits',
+    loadComponent: () => import('./pages/photo-credits').then((m) => m.PhotoCreditsPage),
+  },
+  {
     path: 'style-guide',
     title: 'Style guide',
     loadComponent: () => import('./pages/style-guide').then((m) => m.StyleGuidePage),

@@ -105,19 +105,20 @@ QueueStatusResponse { eventId; state /* WAITING | ADMITTED | NOT_IN_QUEUE */; po
 
 ## 4. Missing endpoints, mocked in the UI
 
-Each one sits behind the `DiscoveryService` interface and carries a visible "MOCK" label.
+Each one sits behind the `DiscoveryService` or `ArtworkService` interface and carries a visible "MOCK" label.
 
 | Need | Stand-in |
 | --- | --- |
 | Featured events | Picked in the browser from the real event list: flash sales first, then soonest |
 | Search by event name | Filters real event pages in the browser, up to 5 pages |
 | List of cities | Static suggestions. The city filter itself is real. |
+| Event image | A free photo chosen by category and city, otherwise a generated poster |
 
 ## 5. Backend gaps that affect the UI
 
 1. **No CORS on the gateway**, and preflight `OPTIONS` calls need a token. A browser on another origin is blocked. The dev server proxies `/api` to avoid this.
-2. **Dates have no time zone.** Runtimes even disagree about Morocco: on one machine Windows and Node use UTC+0 while Edge uses UTC+1. For `expiresAt` the UI recovers the offset from the `Date` response header. For `salesOpenAt` it relies on `backendUtcOffset` in the environment files. Sending UTC instants, as the waiting room does, would remove both workarounds.
+2. **Dates have no time zone.** Runtimes even disagree about Morocco: on one machine Windows and Node use UTC+0 while Edge and Java use UTC+1. For `expiresAt` the UI recovers the offset from the `Date` response header. For `salesOpenAt` it relies on `backendUtcOffset` in the environment files. Sending UTC instants, as the waiting room does, would remove both workarounds.
 3. **`BookingResponse` does not say whether payment has started.** The UI remembers it per browser and otherwise relies on the 409.
 4. **Errors have no machine-readable code.** Several 409s differ only by their French sentence.
 5. **Events have no image**, and `BookingResponse` has no venue.
-6. **The Keycloak realm is not exported in the repo**, so realm, client and users are created by hand.
+6. **The Keycloak realm is not exported in the repo**, so the UI repo has its own in `tools/keycloak/`.

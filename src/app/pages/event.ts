@@ -11,11 +11,12 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { EventsApi } from '../core/api';
+import { ArtworkService } from '../core/artwork';
 import { serverInstant } from '../core/hold-clock';
 import { Clock } from '../core/clock';
 import { CATEGORY_LABELS, EventDetail, MAX_TICKETS, TicketTier } from '../core/models';
 import { describeError, statusOf } from '../core/problem';
-import { Message } from '../ui/bits';
+import { Message, MockTag } from '../ui/bits';
 import { Countdown } from '../ui/countdown';
 import { SaleBadge } from '../ui/event-card';
 import { MadPipe, WhenPipe } from '../ui/format';
@@ -28,7 +29,18 @@ const REFRESH_MS = 30_000;
 
 @Component({
   selector: 'app-event-page',
-  imports: [Countdown, Fuse, Icon, MadPipe, Message, Poster, RouterLink, SaleBadge, WhenPipe],
+  imports: [
+    Countdown,
+    Fuse,
+    Icon,
+    MadPipe,
+    Message,
+    MockTag,
+    Poster,
+    RouterLink,
+    SaleBadge,
+    WhenPipe,
+  ],
   templateUrl: './event.html',
   styleUrl: './event.scss',
 })
@@ -48,6 +60,12 @@ export class EventPageView {
   private readonly loaded = computed(() =>
     this.event.hasValue() ? this.event.value() : undefined,
   );
+
+  private readonly artwork = inject(ArtworkService);
+  protected readonly photo = computed(() => {
+    const event = this.loaded();
+    return event ? this.artwork.photoFor(event.category, event.city) : null;
+  });
 
   private readonly picked = signal<string | null>(null);
   protected readonly tier = computed<TicketTier | undefined>(() => {

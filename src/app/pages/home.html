@@ -23,12 +23,12 @@
           </p>
         </div>
       </div>
-      <app-poster class="lead-art" [category]="e.category" [eventId]="e.id" />
+      <app-poster class="lead-art" [category]="e.category" [eventId]="e.id" [city]="e.city" />
       @if (others().length) {
         <ul class="others">
           @for (o of others(); track o.id) {
-            <li>
-              <app-poster [category]="o.category" [eventId]="o.id" />
+            <li data-plays-art>
+              <app-poster [category]="o.category" [eventId]="o.id" [city]="o.city" />
               <div>
                 <h2>
                   <a [routerLink]="['/events', o.id]">{{ o.title }}</a>

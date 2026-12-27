@@ -8,6 +8,7 @@
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
+import { EVENTS } from './events.mjs';
 
 const PORT = Number(process.env.DEMO_PORT ?? 8090);
 const HOUR = 3_600_000;
@@ -23,107 +24,20 @@ const localTime = (ms) =>
 const serverTime = (ms) => new Date(ms).toISOString().slice(0, 23);
 const evening = (days, hour) => new Date(now() + days * DAY).setHours(hour, 0, 0, 0);
 
-const tier = (code, name, price, capacity, available = capacity) => ({
-  code,
-  name,
-  price,
-  capacity,
-  available,
-});
-let nextEvent = 1;
-const event = (title, category, city, venue, days, hour, tiers, more = {}) => ({
-  id: nextEvent++,
-  title,
-  category,
-  city,
-  venue,
-  eventDate: localTime(evening(days, hour)),
-  salesOpenAt: serverTime(now() - DAY),
-  flashSale: false,
-  status: 'VENTES_OUVERTES',
+const events = EVENTS.map((e, i) => ({
+  id: i + 1,
+  title: e.title,
+  category: e.category,
+  city: e.city,
+  venue: e.venue,
+  eventDate: localTime(evening(e.days, e.hour)),
+  salesOpenAt: serverTime(now() + (e.opensIn ?? -24) * HOUR),
+  flashSale: e.flashSale ?? false,
+  status: e.demoStatus ?? (e.opensIn ? 'PUBLIE' : 'VENTES_OUVERTES'),
   reason: null,
   description: 'A made-up event for the FlashTix demo.\nDoors open one hour before the start.',
-  ticketCategories: tiers,
-  ...more,
-});
-
-const events = [
-  event('Strings at the Old Port', 'CONCERT', 'Tanger', 'Demo Harbour Stage', 5, 20, [
-    tier('STD', 'Standard', 120, 200, 64),
-  ]),
-  event(
-    'Nights of the Medina',
-    'FESTIVAL',
-    'Fès',
-    'Demo Garden',
-    9,
-    19,
-    [
-      tier('FOSSE', 'Standing', 250, 800, 212),
-      tier('TRIBUNE', 'Stand', 400, 300, 38),
-      tier('VIP', 'Front row', 900, 40, 3),
-    ],
-    { flashSale: true },
-  ),
-  event(
-    'City Derby',
-    'MATCH',
-    'Casablanca',
-    'Demo Stadium',
-    12,
-    18,
-    [tier('NORD', 'North stand', 60, 4000, 0), tier('SUD', 'South stand', 60, 4000, 0)],
-    { status: 'COMPLET' },
-  ),
-  event('The Glass Orchard', 'THEATRE', 'Rabat', 'Demo Theatre', 14, 21, [
-    tier('ORCH', 'Stalls', 180, 240, 91),
-    tier('BALCON', 'Balcony', 110, 160, 0),
-  ]),
-  event(
-    'Bass Under the Atlas',
-    'CONCERT',
-    'Marrakech',
-    'Demo Arena',
-    16,
-    22,
-    [tier('FOSSE', 'Standing', 300, 1500), tier('VIP', 'Terrace', 750, 120)],
-    { flashSale: true, status: 'PUBLIE', salesOpenAt: serverTime(now() + 2.4 * HOUR) },
-  ),
-  event('Comedy After Dark', 'AUTRE', 'Agadir', 'Demo Beach Club', 18, 21, [
-    tier('STD', 'Seat', 150, 180, 17),
-  ]),
-  event('Coastal Cup Final', 'MATCH', 'Agadir', 'Demo Stadium South', 20, 17, [
-    tier('STD', 'Open stand', 80, 6000, 2310),
-  ]),
-  event('Andalusian Evening', 'CONCERT', 'Meknès', 'Demo Courtyard', 23, 20, [
-    tier('STD', 'Seat', 200, 150, 80),
-  ]),
-  event('Shadow Puppets', 'THEATRE', 'Casablanca', 'Demo Playhouse', 25, 15, [
-    tier('STD', 'Seat', 70, 90, 55),
-  ]),
-  event(
-    'Kite and Sound',
-    'FESTIVAL',
-    'Tanger',
-    'Demo Dunes',
-    31,
-    14,
-    [tier('JOUR', 'Day pass', 220, 2000, 1480)],
-    { status: 'PUBLIE', salesOpenAt: serverTime(now() + 4 * DAY) },
-  ),
-  event('One Oud, Four Hands', 'CONCERT', 'Rabat', 'Demo Hall', 34, 20, [
-    tier('STD', 'Seat', 160, 300, 122),
-  ]),
-  event('Open Kitchen Weekend', 'AUTRE', 'Marrakech', 'Demo Riad', 38, 11, [
-    tier('STD', 'Entry', 90, 400, 350),
-  ]),
-  event('Winter Basketball Gala', 'MATCH', 'Fès', 'Demo Sports Hall', 41, 19, [
-    tier('STD', 'Seat', 50, 1200, 900),
-  ]),
-  event('Letters to Nobody', 'THEATRE', 'Tanger', 'Demo Cinema', 45, 20, [
-    tier('STD', 'Seat', 100, 140, 61),
-  ]),
-];
+  ticketCategories: e.tiers.map(({ demoLeft, ...t }) => ({ ...t, available: demoLeft })),
+}));
 
 const bookings = [];
 const queues = new Map(); // "event:client" -> { joined, token, expires }

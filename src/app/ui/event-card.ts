@@ -71,7 +71,7 @@ export class SaleBadge {
   imports: [RouterLink, Poster, SaleBadge, MadPipe, WhenPipe],
   template: `
     <div class="art">
-      <app-poster [category]="event().category" [eventId]="event().id" />
+      <app-poster [category]="event().category" [eventId]="event().id" [city]="event().city" />
       <app-sale-badge [event]="event()" />
     </div>
     <h3>
@@ -123,6 +123,7 @@ export class SaleBadge {
       text-underline-offset: 0.2em;
     }
   `,
+  host: { 'data-plays-art': '' },
 })
 export class EventCard {
   readonly event = input.required<EventSummary>();

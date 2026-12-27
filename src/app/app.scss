@@ -166,3 +166,9 @@ footer {
     padding-block: var(--space-4);
   }
 }
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}

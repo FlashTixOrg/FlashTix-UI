@@ -10,7 +10,19 @@ Requires Node 22.22.3 or later in 22, 24.15 or later in 24, or 26.
 | --- | --- |
 | `npm start` | Against the real backend: gateway on 8080, Keycloak on 8180. Set `GATEWAY_URL` for another gateway. |
 | `npm run start:demo` | Without any backend: a MOCK server with made-up events. A banner says so on every page. |
+| `node tools/backend.mjs start` | Starts the real backend from `../FlashTix/Backend`: containers, then the nine services with small memory limits. `--build` recompiles, `stop` ends the services. Logs are in `.backend/`. |
+| `node tools/seed-events.mjs` | Publishes the sample events through the real API. Safe to run again. |
 | `npm run lint`, `npm test`, `npm run build` | Checks |
+
+The real backend needs Docker, Maven, a JDK 17 or later in `JAVA_HOME`, and port 5432 free. Import
+`tools/keycloak/flashtix-realm.json` once into Keycloak (Create realm, Browse). It holds the roles, the
+clients and three test users, for local use only: `client1`, `organizer1` and `admin1`, each with its
+name as password.
+
+`backendUtcOffset` in `src/environments/` must match the clock of the Java services, or sales countdowns
+are wrong. Java on Windows in Morocco uses `+01:00`; a container usually uses `+00:00`.
+
+Photos come from Wikimedia Commons, see `/photo-credits`. They are chosen in `src/app/core/artwork.ts`.
 
 For sign-in, the Keycloak client `flashtix-frontend` must be public, allow the standard flow, and list
 `http://localhost:4200/*` as redirect and post-logout URI and `http://localhost:4200` as web origin.

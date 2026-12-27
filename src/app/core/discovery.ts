@@ -47,11 +47,24 @@ export class MockDiscoveryService extends DiscoveryService {
   }
 
   cities(): string[] {
-    return ['Agadir', 'Casablanca', 'Fès', 'Marrakech', 'Meknès', 'Rabat', 'Tanger'];
+    return [
+      'Agadir',
+      'Casablanca',
+      'Essaouira',
+      'Fès',
+      'Khénifra',
+      'Marrakech',
+      'Meknès',
+      'Ouarzazate',
+      'Oujda',
+      'Rabat',
+      'Tanger',
+      'Tétouan',
+    ];
   }
 }
 
-function fold(value: string): string {
+export function fold(value: string): string {
   return value
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
