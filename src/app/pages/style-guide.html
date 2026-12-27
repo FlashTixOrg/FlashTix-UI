@@ -1,0 +1,138 @@
+<div class="page">
+  <h1 tabindex="-1">FlashTix style guide</h1>
+  <p class="measure intro">
+    FlashTix sells tickets against the clock. The design shows that with one idea: things get
+    narrower as they run out. The name, the countdown digits and the fuse bar all follow it.
+    Everything else stays quiet.
+  </p>
+  <button class="btn btn-quiet" type="button" (click)="theme.toggle()">
+    <app-icon [name]="theme.name() === 'dark' ? 'sun' : 'moon'" />
+    Show {{ theme.name() === 'dark' ? 'light' : 'dark' }} mode
+  </button>
+
+  <section>
+    <h2>Name</h2>
+    <div class="names">
+      <div class="name"><app-wordmark /></div>
+      <div class="name night"><app-wordmark /></div>
+      <div class="name lemon"><app-wordmark /></div>
+    </div>
+    <p class="measure">
+      “Flash” is set wide and “Tix” narrow, in one weight and one colour. Keep the ticket mark on
+      its left.
+    </p>
+  </section>
+
+  <section>
+    <h2>Colour</h2>
+    <ul class="swatches">
+      @for (c of palette; track c.token) {
+        <li>
+          <span class="chip" [style.background]="'var(' + c.token + ')'"></span>
+          <strong>{{ c.name }}</strong>
+          <span class="small">{{ c.use }}</span>
+          <code class="small muted">{{ c.token }}</code>
+        </li>
+      }
+    </ul>
+    <h3>Roles in {{ theme.name() }} mode</h3>
+    <ul class="roles">
+      @for (t of semantic; track t) {
+        <li>
+          <span class="dot" [style.background]="'var(' + t + ')'"></span
+          ><code class="small">{{ t }}</code>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section>
+    <h2>Type</h2>
+    <p class="measure">
+      One family, Archivo, for its width axis. Steps grow by 1.25. Digits in prices and timers all
+      have the same width.
+    </p>
+    <ul class="stack">
+      @for (t of type; track t.token) {
+        <li>
+          <span class="sample" [style.font-size]="'var(' + t.token + ')'">{{ t.text }}</span>
+          <code class="small muted">{{ t.token }}</code>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section>
+    <h2>Countdown and fuse</h2>
+    <p class="measure">These three run live, from a 5-minute hold.</p>
+    <div class="timers">
+      @for (t of timers; track t) {
+        <app-countdown [until]="t" [span]="holdSpan" what="Example hold" />
+      }
+    </div>
+    <h3>Stock uses the same bar</h3>
+    <p class="small">18 of 60 left</p>
+    <app-fuse [left]="0.3" />
+  </section>
+
+  <section>
+    <h2>Icons</h2>
+    <ul class="icons">
+      @for (i of icons; track i) {
+        <li>
+          <app-icon [name]="i" /><span class="small">{{ i }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section>
+    <h2>Posters</h2>
+    <p class="measure">
+      Events have no image in the backend. Each category has a figure, and the event number varies
+      it.
+    </p>
+    <div class="posters">
+      @for (c of categories; track c; let i = $index) {
+        <app-poster [category]="c" [eventId]="i + 4" />
+      }
+    </div>
+  </section>
+
+  <section>
+    <h2>Controls and states</h2>
+    <div class="row">
+      <button class="btn" type="button">Main action</button>
+      <button class="btn btn-quiet" type="button">Other action</button>
+      <button class="btn" type="button" disabled>Not available</button>
+    </div>
+    <div class="row">
+      @for (s of statuses; track s) {
+        <app-booking-status [status]="s" />
+      }
+    </div>
+    <div class="row sale">
+      @for (s of sales; track $index) {
+        <app-sale-badge [event]="s" />
+      }
+    </div>
+    <p>Data no endpoint provides carries this label: <app-mock why="Example" /></p>
+    <app-message
+      heading="Events did not load"
+      body="An error says what happened and offers a way forward."
+    >
+      <button class="btn btn-quiet" type="button">Try again</button>
+    </app-message>
+  </section>
+
+  <section>
+    <h2>Space</h2>
+    <ul class="stack">
+      @for (s of spaces; track s) {
+        <li class="space">
+          <span [style.width]="'var(' + s + ')'"></span><code class="small">{{ s }}</code>
+        </li>
+      }
+    </ul>
+  </section>
+</div>

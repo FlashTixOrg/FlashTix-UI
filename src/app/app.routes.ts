@@ -1,3 +1,45 @@
 import { Routes } from '@angular/router';
+import { signedInGuard } from './core/auth';
+import { HomePage } from './pages/home';
 
-export const routes: Routes = [];
+export const routes: Routes = [
+  { path: '', component: HomePage, title: 'Events' },
+  {
+    path: 'events/:id',
+    title: 'Event',
+    loadComponent: () => import('./pages/event').then((m) => m.EventPageView),
+  },
+  {
+    path: 'checkout/:eventId',
+    title: 'Reserve',
+    canActivate: [signedInGuard],
+    loadComponent: () => import('./pages/checkout').then((m) => m.CheckoutPage),
+  },
+  {
+    path: 'bookings',
+    title: 'My bookings',
+    canActivate: [signedInGuard],
+    loadComponent: () => import('./pages/bookings').then((m) => m.BookingsPage),
+  },
+  {
+    path: 'bookings/:id',
+    title: 'Booking',
+    canActivate: [signedInGuard],
+    loadComponent: () => import('./pages/booking').then((m) => m.BookingPage),
+  },
+  {
+    path: 'sign-in',
+    title: 'Sign in',
+    loadComponent: () => import('./pages/sign-in').then((m) => m.SignInPage),
+  },
+  {
+    path: 'style-guide',
+    title: 'Style guide',
+    loadComponent: () => import('./pages/style-guide').then((m) => m.StyleGuidePage),
+  },
+  {
+    path: '**',
+    title: 'Page not found',
+    loadComponent: () => import('./pages/not-found').then((m) => m.NotFoundPage),
+  },
+];

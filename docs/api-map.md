@@ -19,9 +19,9 @@ All public traffic goes through the API gateway (`api-gateway`, port 8080 in dev
 | 5 | DELETE | `/api/queue/{eventId}` | CLIENT | none | 204 | Checkout, leave the queue |
 | 6 | POST | `/api/bookings` | CLIENT | `CreateBookingRequest` | 201 `BookingResponse` | Checkout, reserve |
 | 7 | GET | `/api/bookings/me` | CLIENT | none | `BookingResponse[]`, newest first | My bookings |
-| 8 | GET | `/api/bookings/{id}` | CLIENT | none | `BookingResponse` | Checkout, hold and result |
-| 9 | POST | `/api/bookings/{id}/cancel` | CLIENT | none | `BookingResponse` | Checkout, My bookings |
-| 10 | POST | `/api/bookings/{id}/pay` | CLIENT | **header `Idempotency-Key`** (required, 1 to 100 chars), no body | `PaymentResponse` | Checkout, test payment |
+| 8 | GET | `/api/bookings/{id}` | CLIENT | none | `BookingResponse` | Booking, hold and result |
+| 9 | POST | `/api/bookings/{id}/cancel` | CLIENT | none | `BookingResponse` | Booking |
+| 10 | POST | `/api/bookings/{id}/pay` | CLIENT | **header `Idempotency-Key`** (required, 1 to 100 chars), no body | `PaymentResponse` | Booking, test payment |
 
 ### DTOs
 
@@ -116,7 +116,7 @@ Each one sits behind the `DiscoveryService` interface and carries a visible "MOC
 ## 5. Backend gaps that affect the UI
 
 1. **No CORS on the gateway**, and preflight `OPTIONS` calls need a token. A browser on another origin is blocked. The dev server proxies `/api` to avoid this.
-2. **`expiresAt` has no time zone.** Read naively, a server in UTC and a browser in Morocco disagree by an hour. The UI recovers the offset from the `Date` response header.
+2. **Dates have no time zone.** Runtimes even disagree about Morocco: on one machine Windows and Node use UTC+0 while Edge uses UTC+1. For `expiresAt` the UI recovers the offset from the `Date` response header. For `salesOpenAt` it relies on `backendUtcOffset` in the environment files. Sending UTC instants, as the waiting room does, would remove both workarounds.
 3. **`BookingResponse` does not say whether payment has started.** The UI remembers it per browser and otherwise relies on the 409.
 4. **Errors have no machine-readable code.** Several 409s differ only by their French sentence.
 5. **Events have no image**, and `BookingResponse` has no venue.

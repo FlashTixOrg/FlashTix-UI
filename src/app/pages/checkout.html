@@ -1,0 +1,103 @@
+<div class="page">
+  <app-steps [current]="1" />
+  @if (event.hasValue()) {
+    @let e = event.value();
+    <div class="layout">
+      <section class="main">
+        @if (!auth.isClient()) {
+          <h1 tabindex="-1">Use a client account</h1>
+          <p class="measure">
+            You are signed in as {{ auth.userName() }}, and this account cannot buy tickets. Sign
+            out, then sign in with a client account.
+          </p>
+          <button class="btn" type="button" (click)="auth.logout()">Sign out</button>
+        } @else if (!chosen()) {
+          <h1 tabindex="-1">Choose a ticket first</h1>
+          <p>Go back to the event and pick a ticket tier.</p>
+          <a class="btn" [routerLink]="['/events', e.id]">Choose tickets</a>
+        } @else if (flash() && queue()?.state !== 'ADMITTED') {
+          @if (queue()?.state === 'WAITING') {
+            <h1 tabindex="-1">You are in the queue</h1>
+            <p role="status">
+              Your position
+              <strong class="position num">{{ queue()?.position }}</strong>
+            </p>
+            <p class="measure">
+              About {{ wait() }} to wait. Keep this page open. If you reload it, you keep your
+              place.
+            </p>
+            @if (queueLost()) {
+              <p class="notice" role="status">
+                <app-icon name="alert" />We cannot reach the queue. You keep your place, and we are
+                trying again.
+              </p>
+            }
+            <button class="btn btn-quiet" type="button" [disabled]="busy()" (click)="leave()">
+              Leave the queue
+            </button>
+          } @else {
+            <h1 tabindex="-1">Join the flash sale</h1>
+            <p class="measure">
+              Many people want these tickets at once, so everyone gets a turn in order. When yours
+              comes, you have 10 minutes to reserve.
+            </p>
+            <button class="btn" type="button" [disabled]="busy()" (click)="join()">
+              <app-icon name="queue" />Join the queue
+            </button>
+          }
+        } @else {
+          <h1 tabindex="-1">{{ flash() ? 'It is your turn' : 'Check and reserve' }}</h1>
+          @if (turnLeft(); as left) {
+            <p class="notice num">
+              <app-icon name="clock" />Reserve within {{ left }}, before your turn ends.
+            </p>
+          }
+          <p class="measure">
+            Reserving holds your tickets for 5 minutes. You pay on the next step, and you can still
+            cancel until then.
+          </p>
+          <button class="btn" type="button" [disabled]="busy()" (click)="reserve()">
+            {{
+              busy()
+                ? 'Reserving'
+                : 'Reserve ' + quantity() + (quantity() === 1 ? ' ticket' : ' tickets')
+            }}
+          </button>
+        }
+        @if (error(); as message) {
+          <p class="notice danger" role="alert"><app-icon name="alert" />{{ message }}</p>
+        }
+        <a [routerLink]="['/events', e.id]">Back to the event</a>
+      </section>
+
+      <aside class="panel stack" aria-labelledby="summary-title">
+        <h2 id="summary-title">{{ e.title }}</h2>
+        <p>{{ e.eventDate | when }}<br />{{ e.venue }}, {{ e.city }}</p>
+        @if (chosen(); as t) {
+          <dl>
+            <div>
+              <dt>{{ t.name }}, {{ t.price | mad }} each</dt>
+              <dd class="num">{{ quantity() }}</dd>
+            </div>
+            <div class="total">
+              <dt>Total</dt>
+              <dd class="num">{{ t.price * quantity() | mad }}</dd>
+            </div>
+          </dl>
+        }
+      </aside>
+    </div>
+  } @else if (event.error()) {
+    <h1 class="sr-only" tabindex="-1">Reserve</h1>
+    <app-message heading="Checkout did not load" [body]="problem()" [error]="true">
+      <button class="btn" type="button" (click)="event.reload()">Try again</button>
+      <a class="btn btn-quiet" routerLink="/">Browse events</a>
+    </app-message>
+  } @else {
+    <h1 class="sr-only" tabindex="-1">Loading checkout</h1>
+    <div class="layout" aria-hidden="true">
+      <div class="skeleton tall"></div>
+      <div class="skeleton tall"></div>
+    </div>
+  }
+</div>

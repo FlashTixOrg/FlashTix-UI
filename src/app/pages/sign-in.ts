@@ -1,0 +1,60 @@
+import { Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Auth } from '../core/auth';
+import { Message } from '../ui/bits';
+
+@Component({
+  selector: 'app-sign-in-page',
+  imports: [Message, RouterLink],
+  template: `
+    <div class="page">
+      @switch (auth.status()) {
+        @case ('unavailable') {
+          <h1 tabindex="-1">Sign in</h1>
+          <app-message
+            heading="Sign-in is not available"
+            body="The sign-in server is not answering. You can still browse events."
+            [error]="true"
+          >
+            <button class="btn" type="button" (click)="auth.retry()">Try again</button>
+            <a class="btn btn-quiet" routerLink="/">Browse events</a>
+          </app-message>
+        }
+        @case ('signed-in') {
+          <h1 tabindex="-1">You are signed in</h1>
+          <p class="intro">Signed in as {{ auth.userName() }}.</p>
+          <a class="btn" [href]="target()">Continue</a>
+        }
+        @default {
+          <h1 tabindex="-1">Sign in to continue</h1>
+          <p class="intro measure">
+            Your account keeps your tickets, your place in the queue and your bookings. You sign in
+            on a separate secure page, then come straight back.
+          </p>
+          <button
+            class="btn"
+            type="button"
+            [disabled]="auth.status() === 'starting'"
+            (click)="auth.login(target())"
+          >
+            Sign in
+          </button>
+        }
+      }
+    </div>
+  `,
+  styles: `
+    .intro {
+      margin-block: var(--space-4) var(--space-5);
+    }
+  `,
+})
+export class SignInPage {
+  protected readonly auth = inject(Auth);
+  readonly next = input<string>();
+  /** Only paths of this site: anything else would be an open redirect. */
+  protected readonly target = computed(() => {
+    const next = this.next() ?? '/';
+    return /^\/(?![/\\])/.test(next) ? next : '/';
+  });
+}

@@ -1,0 +1,133 @@
+<div class="page">
+  @if (event.hasValue()) {
+    @let e = event.value();
+    <a class="back" routerLink="/"><app-icon name="left" />All events</a>
+    <div class="top">
+      <app-poster [category]="e.category" [eventId]="e.id" />
+      <div class="title">
+        <app-sale-badge [event]="e" />
+        <h1 tabindex="-1">{{ e.title }}</h1>
+        <ul class="facts">
+          <li><app-icon name="calendar" />{{ e.eventDate | when }}</li>
+          <li><app-icon name="pin" />{{ e.venue }}, {{ e.city }}</li>
+          <li><app-icon name="ticket" />{{ labels[e.category] }}</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="layout">
+      <section aria-labelledby="about">
+        <h2 id="about">About this event</h2>
+        <p class="description measure">
+          {{ e.description || 'The organiser has not added a description.' }}
+        </p>
+        <h2>Good to know</h2>
+        <ul class="rules measure">
+          <li>Up to 4 tickets per person for this event.</li>
+          <li>Once you reserve, your tickets are held for 5 minutes while you pay.</li>
+          @if (e.flashSale) {
+            <li>
+              This is a flash sale. You join a queue first, then reserve when your turn comes.
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="buy panel" aria-labelledby="tickets">
+        <h2 id="tickets">Tickets</h2>
+        @if (e.status === 'PUBLIE') {
+          @if (opening()) {
+            <p class="notice" role="status">
+              <app-icon name="clock" />Sales are opening. This page updates by itself.
+            </p>
+          } @else if (opensAt(); as at) {
+            <div class="stack">
+              <p>Sales open on {{ e.salesOpenAt | when }}</p>
+              <app-countdown [until]="at" [span]="day" what="Sales open in" />
+            </div>
+          }
+        } @else if (e.status === 'COMPLET') {
+          <p class="notice" role="status">
+            <app-icon name="alert" />Sold out for now. Unpaid tickets come back on sale, and this
+            page checks every 30 seconds.
+          </p>
+        } @else if (e.status !== 'VENTES_OUVERTES') {
+          <p class="notice"><app-icon name="alert" />Tickets for this event are not on sale.</p>
+        }
+
+        <fieldset>
+          <legend class="sr-only">Ticket tier</legend>
+          @for (t of e.ticketCategories; track t.code) {
+            <label class="tier" [class.gone]="t.available === 0">
+              <input
+                type="radio"
+                name="tier"
+                [value]="t.code"
+                [checked]="tier()?.code === t.code"
+                [disabled]="t.available === 0"
+                (change)="pick(t)"
+              />
+              <span class="tier-name">{{ t.name }}</span>
+              <strong class="num">{{ t.price | mad }}</strong>
+              <span class="tier-stock small num">{{ stock(t) }}</span>
+              <app-fuse [left]="share(t)" />
+            </label>
+          }
+        </fieldset>
+
+        @if (e.status === 'VENTES_OUVERTES' && tier(); as t) {
+          <div class="row between">
+            <span id="qty-label">Number of tickets</span>
+            <div class="qty" role="group" aria-labelledby="qty-label">
+              <button
+                type="button"
+                aria-label="One ticket less"
+                [disabled]="quantity() <= 1"
+                (click)="quantity.set(quantity() - 1)"
+              >
+                <app-icon name="minus" />
+              </button>
+              <output class="num" aria-live="polite">{{ quantity() }}</output>
+              <button
+                type="button"
+                aria-label="One ticket more"
+                [disabled]="quantity() >= max()"
+                (click)="quantity.set(quantity() + 1)"
+              >
+                <app-icon name="plus" />
+              </button>
+            </div>
+          </div>
+          <div class="pay-bar">
+            <p>
+              Total <strong class="num">{{ total() | mad }}</strong>
+            </p>
+            <button class="btn" type="button" (click)="reserve(e)">
+              {{ e.flashSale ? 'Join the flash sale' : 'Continue' }}
+            </button>
+          </div>
+        }
+      </section>
+    </div>
+  } @else if (event.error()) {
+    <h1 class="sr-only" tabindex="-1">Event</h1>
+    <app-message
+      [heading]="notFound() ? 'This event is not available' : 'This event did not load'"
+      [body]="
+        notFound() ? 'It may have been cancelled, suspended or already taken place.' : problem()
+      "
+      [error]="true"
+    >
+      @if (!notFound()) {
+        <button class="btn" type="button" (click)="event.reload()">Try again</button>
+      }
+      <a class="btn btn-quiet" routerLink="/">Browse events</a>
+    </app-message>
+  } @else {
+    <h1 class="sr-only" tabindex="-1">Loading event</h1>
+    <div class="top" aria-hidden="true">
+      <div class="skeleton art"></div>
+      <div class="skeleton art"></div>
+    </div>
+  }
+</div>

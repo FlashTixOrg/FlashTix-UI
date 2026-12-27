@@ -1,4 +1,22 @@
-# FalstixUi
+# FlashTix UI
+
+Angular front end of FlashTix, a flash-sale ticketing platform. The endpoints it uses are listed in
+[docs/api-map.md](docs/api-map.md). The visual language is on the `/style-guide` page and in
+`src/styles/design-tokens.css`.
+
+Requires Node 22.22.3 or later in 22, 24.15 or later in 24, or 26.
+
+| Command | Use |
+| --- | --- |
+| `npm start` | Against the real backend: gateway on 8080, Keycloak on 8180. Set `GATEWAY_URL` for another gateway. |
+| `npm run start:demo` | Without any backend: a MOCK server with made-up events. A banner says so on every page. |
+| `npm run lint`, `npm test`, `npm run build` | Checks |
+
+For sign-in, the Keycloak client `flashtix-frontend` must be public, allow the standard flow, and list
+`http://localhost:4200/*` as redirect and post-logout URI and `http://localhost:4200` as web origin.
+
+Hosts are set in `src/environments/`. In production, a reverse proxy must forward `/api` to the gateway and
+`/auth` to Keycloak, because the gateway sends no CORS headers.
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.1.
 

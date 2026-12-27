@@ -1,0 +1,188 @@
+<div class="page">
+  <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
+  @if (flow.booking(); as b) {
+    @if (b.status === 'PENDING' || b.status === 'CONFIRMED') {
+      <app-steps [current]="step()" />
+    }
+    <div class="layout">
+      <section class="main" [attr.aria-busy]="flow.view() === 'paying'">
+        @switch (flow.view()) {
+          @case ('payable') {
+            <h1 tabindex="-1">Your tickets are held</h1>
+            <app-countdown [until]="b.deadline" [span]="holdSpan" what="Hold ends in" />
+            <p class="measure">
+              Pay before the last 30 seconds. After that, payment closes and the tickets go back on
+              sale.
+            </p>
+            <div class="test">
+              <h2>Test payment</h2>
+              <p>No card is asked for and no money moves. The bank is simulated.</p>
+              @if (flow.actionError(); as message) {
+                <p class="notice danger" role="alert"><app-icon name="alert" />{{ message }}</p>
+              }
+              <button
+                class="btn wide"
+                type="button"
+                [disabled]="flow.cancelling()"
+                (click)="flow.pay()"
+              >
+                {{
+                  flow.paymentStarted()
+                    ? 'Try the test payment again'
+                    : 'Pay ' + (b.totalAmount | mad) + ' (test payment)'
+                }}
+              </button>
+              @if (flow.paymentStarted()) {
+                <p class="small muted">
+                  Payment has started, so this booking can no longer be cancelled. Trying again
+                  cannot charge you twice.
+                </p>
+              }
+            </div>
+          }
+          @case ('paying') {
+            <h1 tabindex="-1">Paying</h1>
+            <p>Keep this page open. This booking can no longer be cancelled.</p>
+            <div class="skeleton bar"></div>
+          }
+          @case ('settling') {
+            @if (flow.outcome() === 'REFUSED') {
+              <h1 tabindex="-1">Payment refused</h1>
+              <p>The test bank refused the payment. Your tickets are being released.</p>
+            } @else if (flow.outcome() === 'ACCEPTED') {
+              <h1 tabindex="-1">Payment accepted</h1>
+              <p>We are confirming your booking. This usually takes a few seconds.</p>
+            } @else {
+              <h1 tabindex="-1">Checking your payment</h1>
+              <p>
+                A payment was started and we are waiting for its result. This page updates by
+                itself.
+              </p>
+            }
+            <div class="skeleton bar"></div>
+          }
+          @case ('too-late') {
+            <h1 tabindex="-1">Payment is closed</h1>
+            <app-countdown [until]="b.deadline" [span]="holdSpan" what="Hold ends in" />
+            <p class="measure">
+              Less than 30 seconds remain, too little to finish a payment safely. Reserve again to
+              get a new hold.
+            </p>
+            <a class="btn" [routerLink]="['/events', b.eventId]">Back to the event</a>
+          }
+          @case ('releasing') {
+            <h1 tabindex="-1">Your hold has ended</h1>
+            <p>The tickets are going back on sale. You were not charged.</p>
+            <a class="btn" [routerLink]="['/events', b.eventId]">Back to the event</a>
+          }
+          @case ('closed') {
+            @switch (b.status) {
+              @case ('CONFIRMED') {
+                <h1 tabindex="-1">
+                  {{ b.ticketUsable ? 'You are going' : 'This event has passed' }}
+                </h1>
+                @if (b.ticketUsable) {
+                  <p class="measure">
+                    Your tickets are on their way by email, with one QR code each. Show the code at
+                    the entrance.
+                  </p>
+                }
+              }
+              @case ('EXPIRED') {
+                <h1 tabindex="-1">This hold expired</h1>
+                <p>
+                  It was not paid within 5 minutes, so the tickets went back on sale. You were not
+                  charged.
+                </p>
+              }
+              @case ('CANCELLED') {
+                <h1 tabindex="-1">
+                  {{ flow.outcome() === 'REFUSED' ? 'Payment refused' : 'Booking cancelled' }}
+                </h1>
+                @switch (b.refund) {
+                  @case ('DONE') {
+                    <p>You have been refunded {{ b.totalAmount | mad }}.</p>
+                  }
+                  @case ('REQUESTED') {
+                    <p>Your refund of {{ b.totalAmount | mad }} is on its way.</p>
+                  }
+                  @default {
+                    <p>The tickets went back on sale. You were not charged.</p>
+                  }
+                }
+              }
+            }
+            <div class="row">
+              <a class="btn" routerLink="/bookings">See my bookings</a>
+              @if (b.status !== 'CONFIRMED') {
+                <a class="btn btn-quiet" [routerLink]="['/events', b.eventId]">Back to the event</a>
+              }
+            </div>
+          }
+        }
+
+        @if (flow.canCancel()) {
+          <div class="cancel" #cancelArea>
+            @if (confirmingCancel()) {
+              <p id="cancel-question">Give up these tickets? They go back on sale at once.</p>
+              <div class="row" role="group" aria-labelledby="cancel-question">
+                <button class="btn btn-quiet" type="button" (click)="askCancel(false)">
+                  Keep tickets
+                </button>
+                <button class="btn btn-quiet" type="button" (click)="flow.cancel()">
+                  Cancel booking
+                </button>
+              </div>
+            } @else {
+              <button class="btn btn-quiet" type="button" (click)="askCancel(true)">
+                Cancel booking
+              </button>
+            }
+          </div>
+        }
+      </section>
+
+      <aside class="panel stack" aria-labelledby="summary-title">
+        <div class="row between">
+          <h2 id="summary-title">Booking {{ b.id }}</h2>
+          <app-booking-status [status]="b.status" />
+        </div>
+        <h3>{{ b.eventTitle }}</h3>
+        <p>
+          {{ b.eventDate | when }}
+          @if (b.eventCity) {
+            <br />{{ b.eventCity }}
+          }
+        </p>
+        <dl>
+          <div>
+            <dt>{{ b.categoryName ?? 'Ticket' }}</dt>
+            <dd class="num">{{ b.quantity }}</dd>
+          </div>
+          @if (b.seats.length) {
+            <div>
+              <dt>Seats</dt>
+              <dd>{{ b.seats.join(', ') }}</dd>
+            </div>
+          }
+          <div class="total">
+            <dt>Total</dt>
+            <dd class="num">{{ b.totalAmount | mad }}</dd>
+          </div>
+        </dl>
+      </aside>
+    </div>
+  } @else if (flow.view() === 'error') {
+    <h1 class="sr-only" tabindex="-1">Booking</h1>
+    <app-message heading="This booking did not load" [body]="flow.loadError() ?? ''" [error]="true">
+      <button class="btn" type="button" (click)="flow.refresh()">Try again</button>
+      <a class="btn btn-quiet" routerLink="/bookings">See my bookings</a>
+    </app-message>
+  } @else {
+    <h1 class="sr-only" tabindex="-1">Loading your booking</h1>
+    <div class="layout" aria-hidden="true">
+      <div class="skeleton tall"></div>
+      <div class="skeleton tall"></div>
+    </div>
+  }
+</div>

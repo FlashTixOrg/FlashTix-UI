@@ -1,0 +1,128 @@
+/*
+ * FlashTix design tokens. Three layers: primitive, semantic, component.
+ * Components use the semantic and component layers only. Rendered on /style-guide.
+ *
+ * Majorelle blue and lemon come from the painted walls and pots of the Majorelle garden.
+ */
+:root {
+  /* ---- Primitive: colour ---- */
+  --blue-50: #f3f4fd;
+  --blue-100: #e3e6fb;
+  --blue-300: #a9b2f7;
+  --blue-600: #2a3bd9;
+  --blue-700: #1f2cae;
+  --night-700: #2a2f70;
+  --night-800: #1a1f52;
+  --night-900: #121640;
+  --night-950: #0b0e2e;
+  --slate-300: #b5bade;
+  --slate-500: #767ca6;
+  --slate-600: #4f5680;
+  --slate-200: #d3d7ec;
+  --lemon-300: #ffe95c;
+  --lemon-400: #ffdf2b;
+  --coral-100: #ffe5e6;
+  --coral-300: #ffa3a8;
+  --coral-600: #c4203a;
+  --coral-900: #521225;
+  --mint-100: #d8f5e9;
+  --mint-300: #74e0b6;
+  --mint-700: #0a664b;
+  --mint-900: #0a3d38;
+  --white: #ffffff;
+
+  /* ---- Primitive: space, 4 px base ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+
+  /* ---- Primitive: type, ratio 1.25 ---- */
+  --font: 'Archivo Variable', 'Archivo', 'Segoe UI', system-ui, sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-md: 1.25rem;
+  --text-lg: 1.5625rem;
+  --text-xl: 1.953rem;
+  --text-2xl: clamp(2.125rem, 1.4rem + 3.2vw, 3.5rem);
+  --text-timer: clamp(3rem, 2rem + 5vw, 5.5rem);
+  /* Width axis: wide means time to spare, narrow means almost gone. */
+  --width-wide: 125%;
+  --width-normal: 100%;
+  --width-narrow: 62%;
+  --leading-tight: 1.08;
+  --leading-body: 1.55;
+
+  /* ---- Primitive: shape, motion, layers ---- */
+  --radius-control: 6px;
+  --radius-panel: 12px;
+  --duration-press: 120ms;
+  --duration-change: 220ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --z-sticky: 10;
+  --z-header: 20;
+  --z-skip: 100;
+
+  /* ---- Semantic: light ---- */
+  color-scheme: light;
+  --bg: var(--white);
+  --bg-sunken: var(--blue-50);
+  --bg-raised: var(--white);
+  --text: var(--night-950);
+  --text-muted: var(--slate-600);
+  --line: var(--slate-200);
+  --line-strong: var(--slate-500);
+  --link: var(--blue-600);
+  --action: var(--blue-600);
+  --action-hover: var(--blue-700);
+  --on-action: var(--white);
+  --focus: var(--blue-600);
+  --stage: var(--blue-600);
+  --stage-deep: var(--blue-700);
+  --on-stage: var(--white);
+  --on-stage-muted: var(--blue-100);
+  --flash: var(--lemon-400);
+  --on-flash: var(--night-950);
+  --danger: var(--coral-600);
+  --danger-bg: var(--coral-100);
+  --success: var(--mint-700);
+  --success-bg: var(--mint-100);
+  --neutral-bg: var(--blue-100);
+
+  /* ---- Component ---- */
+  --control-height: 3rem;
+  --header-height: 4rem;
+  --page-max: 76rem;
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --fuse-height: 6px;
+  --fuse-track: var(--line);
+  --fuse-fill: var(--action);
+}
+
+/* ---- Semantic: dark. Lemon takes over as the action colour. ---- */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: var(--night-950);
+  --bg-sunken: var(--night-900);
+  --bg-raised: var(--night-800);
+  --text: var(--blue-50);
+  --text-muted: var(--slate-300);
+  --line: var(--night-700);
+  --line-strong: var(--slate-500);
+  --link: var(--blue-300);
+  --action: var(--lemon-400);
+  --action-hover: var(--lemon-300);
+  --on-action: var(--night-950);
+  --focus: var(--lemon-400);
+  --stage: var(--blue-700);
+  --stage-deep: var(--night-800);
+  --danger: var(--coral-300);
+  --danger-bg: var(--coral-900);
+  --success: var(--mint-300);
+  --success-bg: var(--mint-900);
+  --neutral-bg: var(--night-700);
+}

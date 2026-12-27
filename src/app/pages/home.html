@@ -1,0 +1,209 @@
+<section class="stage" aria-labelledby="lead-title">
+  <div class="inner">
+    @if (lead(); as e) {
+      <div class="lead">
+        <div class="row">
+          <app-sale-badge [event]="e" />
+          <app-mock
+            why="The backend has no featured events. These are picked in the browser from real events."
+          />
+        </div>
+        <h1 id="lead-title" tabindex="-1">{{ e.title }}</h1>
+        <p class="where">{{ e.eventDate | when }}<br />{{ e.venue }}, {{ e.city }}</p>
+        @if (opensAt(e); as at) {
+          <div class="opens">
+            <p>Sales open in</p>
+            <app-countdown [until]="at" [span]="day" what="Sales open in" />
+          </div>
+        }
+        <div class="row">
+          <a class="btn btn-flash" [routerLink]="['/events', e.id]">See tickets</a>
+          <p>
+            From <strong class="num">{{ e.minPrice | mad }}</strong>
+          </p>
+        </div>
+      </div>
+      <app-poster class="lead-art" [category]="e.category" [eventId]="e.id" />
+      @if (others().length) {
+        <ul class="others">
+          @for (o of others(); track o.id) {
+            <li>
+              <app-poster [category]="o.category" [eventId]="o.id" />
+              <div>
+                <h2>
+                  <a [routerLink]="['/events', o.id]">{{ o.title }}</a>
+                </h2>
+                <p class="small">{{ o.eventDate | when }}, {{ o.city }}</p>
+                <app-sale-badge [event]="o" />
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    } @else {
+      <div class="lead">
+        <h1 id="lead-title" tabindex="-1">Tickets go fast. Yours are held while you pay.</h1>
+        <p class="where">Concerts, matches, theatre and festivals across Morocco.</p>
+      </div>
+    }
+  </div>
+</section>
+
+<div class="page">
+  <form class="filters" role="search" aria-label="Events" (submit)="apply($event)">
+    <div class="field name">
+      <label for="q">
+        Event name
+        <app-mock
+          why="The backend cannot search by name. Real events are filtered in the browser."
+        />
+      </label>
+      <input id="q" name="q" type="search" autocomplete="off" [value]="q() ?? ''" />
+    </div>
+    <div class="field">
+      <label for="city">
+        City <app-mock why="The suggestions are a fixed list. The filter itself is real." />
+      </label>
+      <input
+        id="city"
+        name="city"
+        list="cities"
+        autocomplete="off"
+        placeholder="All cities"
+        [value]="city() ?? ''"
+      />
+      <datalist id="cities">
+        @for (c of cities; track c) {
+          <option [value]="c"></option>
+        }
+      </datalist>
+    </div>
+    <div class="field">
+      <label for="from">From</label>
+      <input
+        id="from"
+        name="from"
+        type="date"
+        [value]="from() ?? ''"
+        [attr.aria-invalid]="dateError()"
+        [attr.aria-describedby]="dateError() ? 'date-error' : null"
+      />
+    </div>
+    <div class="field">
+      <label for="to">To</label>
+      <input
+        id="to"
+        name="to"
+        type="date"
+        [value]="to() ?? ''"
+        [attr.aria-invalid]="dateError()"
+        [attr.aria-describedby]="dateError() ? 'date-error' : null"
+      />
+    </div>
+    <div class="field">
+      <label for="maxPrice">Highest price, MAD</label>
+      <input
+        id="maxPrice"
+        name="maxPrice"
+        type="number"
+        min="1"
+        inputmode="numeric"
+        [value]="maxPrice() ?? ''"
+      />
+    </div>
+    <button class="btn" type="submit"><app-icon name="search" />Search</button>
+    @if (dateError()) {
+      <p id="date-error" class="date-error" role="alert">
+        The first date is after the last one. Swap them.
+      </p>
+    }
+  </form>
+
+  <div class="chips" role="group" aria-label="Category">
+    <button type="button" [attr.aria-pressed]="!category()" (click)="pick(null)">All</button>
+    @for (c of categories; track c.code) {
+      <button type="button" [attr.aria-pressed]="category() === c.code" (click)="pick(c.code)">
+        {{ c.label }}
+      </button>
+    }
+  </div>
+
+  <section aria-labelledby="results-title">
+    <div class="head">
+      <h2 id="results-title">{{ filtered() ? 'Matching events' : 'Coming up' }}</h2>
+      <p class="muted num" role="status">
+        @if (results.hasValue()) {
+          {{ results.value().totalEvents }}
+          {{ results.value().totalEvents === 1 ? 'event' : 'events' }}
+        } @else if (results.isLoading()) {
+          Loading events
+        }
+      </p>
+      @if (filtered()) {
+        <button class="btn btn-quiet" type="button" (click)="clear()">Clear filters</button>
+      }
+    </div>
+
+    @if (results.hasValue()) {
+      @let found = results.value();
+      @if (found.events.length) {
+        <ul class="grid">
+          @for (e of found.events; track e.id) {
+            <li><app-event-card [event]="e" /></li>
+          }
+        </ul>
+        @if (found.totalPages > 1) {
+          <nav class="pager" aria-label="Pages of events">
+            @if (found.page > 0) {
+              <a
+                class="btn btn-quiet"
+                [routerLink]="[]"
+                [queryParams]="{ page: found.page }"
+                queryParamsHandling="merge"
+              >
+                <app-icon name="left" />Previous
+              </a>
+            }
+            <p class="num">Page {{ found.page + 1 }} of {{ found.totalPages }}</p>
+            @if (found.page + 1 < found.totalPages) {
+              <a
+                class="btn btn-quiet"
+                [routerLink]="[]"
+                [queryParams]="{ page: found.page + 2 }"
+                queryParamsHandling="merge"
+              >
+                Next<app-icon name="right" />
+              </a>
+            }
+          </nav>
+        }
+      } @else if (filtered()) {
+        <app-message
+          heading="No event matches"
+          body="Try another city, wider dates or a higher price."
+          icon="search"
+        >
+          <button class="btn" type="button" (click)="clear()">Clear filters</button>
+        </app-message>
+      } @else {
+        <app-message
+          heading="No events yet"
+          body="New events appear here as soon as they are published."
+          icon="calendar"
+        />
+      }
+    } @else if (results.error()) {
+      <app-message heading="Events did not load" [body]="problem()" [error]="true">
+        <button class="btn" type="button" (click)="results.reload(); featured.reload()">
+          Try again
+        </button>
+      </app-message>
+    } @else {
+      <ul class="grid" aria-hidden="true">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <li><div class="skeleton card"></div></li>
+        }
+      </ul>
+    }
+  </section>
+</div>
