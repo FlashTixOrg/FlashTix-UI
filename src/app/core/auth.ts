@@ -41,6 +41,12 @@ export class Auth {
     await this.keycloak?.login({ redirectUri: location.origin + returnTo });
   }
 
+  /** Customer sign-up, on the same Keycloak page as sign-in. */
+  async register(returnTo: string): Promise<void> {
+    await this.ready;
+    await this.keycloak?.register({ redirectUri: location.origin + returnTo });
+  }
+
   async logout(): Promise<void> {
     await this.keycloak?.logout({ redirectUri: `${location.origin}/` });
   }

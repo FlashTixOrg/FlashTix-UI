@@ -291,6 +291,7 @@ function keycloak(request, response, url, body) {
       return json(response, 200, { issuer: `http://localhost:${PORT}/realms/flashtix` });
     case '/protocol/openid-connect/3p-cookies/step1.html':
       return html('<script>parent.postMessage("supported", "*")</script>');
+    case '/protocol/openid-connect/registrations': // no sign-up in the mock: pick a test user
     case '/protocol/openid-connect/auth': {
       const user = q.get('demo_user') ?? cookie;
       if (USERS[user]) {

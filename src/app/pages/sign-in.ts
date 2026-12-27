@@ -31,14 +31,24 @@ import { Message } from '../ui/bits';
             Your account keeps your tickets, your place in the queue and your bookings. You sign in
             on a separate secure page, then come straight back.
           </p>
-          <button
-            class="btn"
-            type="button"
-            [disabled]="auth.status() === 'starting'"
-            (click)="auth.login(target())"
-          >
-            Sign in
-          </button>
+          <div class="row">
+            <button
+              class="btn"
+              type="button"
+              [disabled]="auth.status() === 'starting'"
+              (click)="auth.login(target())"
+            >
+              Sign in
+            </button>
+            <button
+              class="btn btn-quiet"
+              type="button"
+              [disabled]="auth.status() === 'starting'"
+              (click)="auth.register(target())"
+            >
+              Create account
+            </button>
+          </div>
         }
       }
     </div>

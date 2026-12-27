@@ -1,6 +1,10 @@
 {
   "realm": "flashtix",
+  "displayName": "FlashTix",
   "enabled": true,
+  "loginTheme": "flashtix",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
   "sslRequired": "none",
   "roles": {
     "realm": [
@@ -12,6 +16,23 @@
       },
       {
         "name": "ADMIN"
+      },
+      {
+        "name": "offline_access"
+      },
+      {
+        "name": "uma_authorization"
+      },
+      {
+        "name": "default-roles-flashtix",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "CLIENT",
+            "offline_access",
+            "uma_authorization"
+          ]
+        }
       }
     ]
   },
@@ -30,7 +51,8 @@
       ],
       "attributes": {
         "post.logout.redirect.uris": "http://localhost:4200/*"
-      }
+      },
+      "baseUrl": "http://localhost:4200/"
     },
     {
       "clientId": "booking-service",
@@ -108,5 +130,8 @@
         "ADMIN"
       ]
     }
-  ]
+  ],
+  "defaultRole": {
+    "name": "default-roles-flashtix"
+  }
 }

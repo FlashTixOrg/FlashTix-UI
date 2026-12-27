@@ -122,3 +122,4 @@ Each one sits behind the `DiscoveryService` or `ArtworkService` interface and ca
 4. **Errors have no machine-readable code.** Several 409s differ only by their French sentence.
 5. **Events have no image**, and `BookingResponse` has no venue.
 6. **The Keycloak realm is not exported in the repo**, so the UI repo has its own in `tools/keycloak/`.
+7. **An organizer cannot sign up alone.** `PUT /api/organizers/me` already requires the `ORGANIZER` role, and no endpoint gives it. An administrator has to add it in Keycloak first.

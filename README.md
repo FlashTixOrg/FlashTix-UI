@@ -14,10 +14,19 @@ Requires Node 22.22.3 or later in 22, 24.15 or later in 24, or 26.
 | `node tools/seed-events.mjs` | Publishes the sample events through the real API. Safe to run again. |
 | `npm run lint`, `npm test`, `npm run build` | Checks |
 
-The real backend needs Docker, Maven, a JDK 17 or later in `JAVA_HOME`, and port 5432 free. Import
-`tools/keycloak/flashtix-realm.json` once into Keycloak (Create realm, Browse). It holds the roles, the
-clients and three test users, for local use only: `client1`, `organizer1` and `admin1`, each with its
-name as password.
+The real backend needs Docker, Maven, a JDK 17 or later in `JAVA_HOME`, and port 5432 free. With the
+Keycloak container running, run `node tools/keycloak/install.mjs` once. It creates the `flashtix` realm if
+it is missing, installs the FlashTix login theme and opens sign-up. Run it again if the container is
+recreated, because the theme lives inside it.
+
+| Account | How it is created | Test user |
+| --- | --- | --- |
+| Customer (`CLIENT`) | Sign-up page, open to everyone | `client1` |
+| Organizer (`ORGANIZER`) | Role given in Keycloak, then approved by an administrator in the catalogue | `organizer1` |
+| Administrator (`ADMIN`) | Role given in Keycloak | `admin1` |
+
+Each test user has its name as password, for local use only. Only the customer screens exist so far.
+The login theme is in `tools/keycloak/theme`. It copies the app's tokens, so it follows them.
 
 `backendUtcOffset` in `src/environments/` must match the clock of the Java services, or sales countdowns
 are wrong. Java on Windows in Morocco uses `+01:00`; a container usually uses `+00:00`.
