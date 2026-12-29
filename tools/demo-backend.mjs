@@ -385,7 +385,7 @@ function api(request, url, body) {
           a.eventDate.localeCompare(b.eventDate) ||
           a.id - b.id,
       )
-      .slice(0, 3);
+      .slice(0, 5);
     return [
       200,
       featured.map(({ ticketCategories, description: _d, reason: _r, ...event }) => ({

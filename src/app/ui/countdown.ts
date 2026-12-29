@@ -13,6 +13,7 @@ import { Fuse } from './fuse';
       role="timer"
       [attr.aria-label]="label()"
       [style.font-stretch]="width()"
+      [style.--timer-characters]="text().length"
       >{{ text() }}</span
     >
     <app-fuse [left]="fraction()" />
@@ -20,13 +21,17 @@ import { Fuse } from './fuse';
   styles: `
     :host {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-width: 0;
+      container-type: inline-size;
       gap: var(--space-3);
     }
     .digits {
-      font-size: var(--text-timer);
+      /* Fit the widest digits to the actual countdown column. */
+      font-size: min(var(--text-timer), calc(125cqi / var(--timer-characters)));
       font-weight: 800;
       line-height: 1;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
       transition: font-stretch 500ms linear;
     }
   `,

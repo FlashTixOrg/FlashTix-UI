@@ -108,6 +108,7 @@
 
   &.hero-gliding {
     scroll-snap-type: none;
+    scroll-behavior: auto;
   }
 
   &.single {
@@ -137,13 +138,11 @@
   border-radius: var(--radius-panel);
   background: var(--stage-deep);
   scroll-snap-align: center;
-  box-shadow: 0 0.55rem 1.4rem rgb(6 9 24 / 35%);
   transform: scaleY(0.9);
   opacity: 0.68;
 
   &.current {
     transform: scaleY(1);
-    box-shadow: 0 0.8rem 2rem rgb(6 9 24 / 52%);
     opacity: 1;
   }
 
@@ -230,8 +229,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .hero-card {
     transition:
-      transform 420ms ease,
-      opacity 420ms ease;
+      transform 900ms ease-in-out,
+      opacity 900ms ease-in-out;
   }
 }
 

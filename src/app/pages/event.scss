@@ -62,6 +62,7 @@
 
 .layout {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
 
   @media (max-width: 55.99rem) {
@@ -92,6 +93,8 @@
 
 .buy {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--space-4);
   border: 1px solid var(--line);
   background: var(--bg-raised);
@@ -99,10 +102,16 @@
   h2 {
     font-family: var(--client-title);
   }
+
+  .stack {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
 }
 
 fieldset {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 

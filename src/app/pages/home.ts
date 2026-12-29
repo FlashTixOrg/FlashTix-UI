@@ -27,6 +27,9 @@ import { MadPipe, WhenPipe } from '../ui/format';
 import { Icon } from '../ui/icon';
 import { Poster } from '../ui/poster';
 
+const HERO_GLIDE_MS = 2400;
+const HERO_INTERVAL_MS = 6500;
+
 @Component({
   selector: 'app-home-page',
   imports: [EventCard, Icon, MadPipe, Message, MockTag, Poster, RouterLink, SaleBadge, WhenPipe],
@@ -69,10 +72,6 @@ export class HomePage {
   );
 
   protected readonly featured = rxResource({ stream: () => this.discovery.featured() });
-  protected readonly heroEvents = computed(() =>
-    this.featured.hasValue() ? this.featured.value() : [],
-  );
-
   protected readonly results = rxResource({
     params: () => this.filter(),
     stream: ({ params: { q, ...filter } }) =>
@@ -89,6 +88,25 @@ export class HomePage {
   });
   protected readonly problem = computed(() => describeError(this.results.error()));
 
+  protected readonly heroEvents = computed(() => {
+    const featured = this.featured.hasValue() ? this.featured.value() : [];
+    // Older catalog servers return only three ranked events.
+    if (featured.length >= 5 || this.filtered() || !this.results.hasValue()) return featured;
+    const picks = new Map(featured.map((event) => [event.id, event]));
+    const now = Date.now();
+    for (const event of this.results.value().events) {
+      if (
+        event.status === 'VENTES_OUVERTES' &&
+        Date.parse(event.eventDate) > now &&
+        !picks.has(event.id)
+      ) {
+        picks.set(event.id, event);
+        if (picks.size === 5) break;
+      }
+    }
+    return [...picks.values()];
+  });
+
   private readonly heroViewport = viewChild<ElementRef<HTMLElement>>('slides');
   protected readonly heroSlides = computed(() => {
     const events = this.heroEvents();
@@ -99,6 +117,7 @@ export class HomePage {
     () => this.activeSlide() % Math.max(1, this.heroEvents().length),
   );
   private heroSettleTimer = 0;
+  private heroFrame: number | null = null;
   private lastHeroInteraction = 0;
 
   constructor() {
@@ -107,13 +126,19 @@ export class HomePage {
       if (!viewport) return;
       const count = this.heroEvents().length;
       const initial = count > 1 ? count : 0;
+      // Only notify Angular when the nearest card changes.
+      const track = () => this.trackHero(viewport);
+      viewport.addEventListener('scroll', track, { passive: true });
       const frame = window.requestAnimationFrame(() => {
         this.scrollToHero(viewport, initial, true);
         this.trackHero(viewport);
       });
       cleanup(() => {
+        viewport.removeEventListener('scroll', track);
         window.cancelAnimationFrame(frame);
+        this.cancelHeroGlide(viewport);
         window.clearTimeout(this.heroSettleTimer);
+        this.heroSettleTimer = 0;
       });
     });
 
@@ -123,85 +148,58 @@ export class HomePage {
       if (!viewport || count < 2) return;
 
       const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-      let frame = 0;
-      const stop = () => {
-        window.cancelAnimationFrame(frame);
-        viewport.classList.remove('hero-gliding');
-      };
       const interrupt = () => {
         this.lastHeroInteraction = Date.now();
-        stop();
+        if (this.heroFrame !== null) {
+          this.cancelHeroGlide(viewport);
+          this.trackHero(viewport);
+        }
       };
       viewport.addEventListener('pointerdown', interrupt, { passive: true });
       viewport.addEventListener('wheel', interrupt, { passive: true });
       viewport.addEventListener('focusin', interrupt);
-      viewport.addEventListener('hero-interrupt', interrupt);
-      motion.addEventListener('change', stop);
+      motion.addEventListener('change', interrupt);
+      window.addEventListener('resize', interrupt);
 
       const timer = window.setInterval(() => {
         if (
+          this.heroFrame !== null ||
           motion.matches ||
           document.hidden ||
           viewport.matches(':focus-within') ||
-          Date.now() - this.lastHeroInteraction < 3000
+          Date.now() - this.lastHeroInteraction < HERO_INTERVAL_MS
         )
           return;
 
-        this.recenterHero(viewport);
-        const card = viewport.children.item(this.activeSlide() + 1) as HTMLElement | null;
-        if (!card) return;
-
-        const start = viewport.scrollLeft;
-        const target = card.offsetLeft - (viewport.clientWidth - card.offsetWidth) / 2;
-        const startedAt = performance.now();
-        viewport.classList.add('hero-gliding');
-        const glide = (now: number) => {
-          const progress = Math.min(1, (now - startedAt) / 1450);
-          const eased = -(Math.cos(Math.PI * progress) - 1) / 2;
-          viewport.scrollLeft = start + (target - start) * eased;
-          if (progress < 1) frame = window.requestAnimationFrame(glide);
-          else {
-            stop();
-            this.trackHero(viewport);
-            this.recenterHero(viewport);
-          }
-        };
-        frame = window.requestAnimationFrame(glide);
-      }, 3000);
+        this.scrollToHero(viewport, this.activeSlide() + 1);
+      }, HERO_INTERVAL_MS);
 
       cleanup(() => {
         window.clearInterval(timer);
-        stop();
         viewport.removeEventListener('pointerdown', interrupt);
         viewport.removeEventListener('wheel', interrupt);
         viewport.removeEventListener('focusin', interrupt);
-        viewport.removeEventListener('hero-interrupt', interrupt);
-        motion.removeEventListener('change', stop);
+        motion.removeEventListener('change', interrupt);
+        window.removeEventListener('resize', interrupt);
       });
     });
   }
 
-  protected trackHero(viewport: HTMLElement): void {
-    const center = viewport.scrollLeft + viewport.clientWidth / 2;
-    let nearest = 0;
-    let distance = Infinity;
-    Array.from(viewport.children).forEach((element, index) => {
-      const card = element as HTMLElement;
-      const gap = Math.abs(card.offsetLeft + card.offsetWidth / 2 - center);
-      if (gap < distance) {
-        nearest = index;
-        distance = gap;
-      }
-    });
-    this.activeSlide.set(nearest);
+  private trackHero(viewport: HTMLElement): void {
+    // Programmatic motion already knows its geometry; avoid layout reads on every frame.
+    if (this.heroFrame !== null) return;
+    // Equal-width cards, no gap, and the first card is centered by the track padding.
+    const first = viewport.firstElementChild;
+    if (!first) return;
+    const width = first.getBoundingClientRect().width;
+    if (!width) return;
+    const index = Math.round(viewport.scrollLeft / width);
+    this.activeSlide.set(Math.max(0, Math.min(index, viewport.children.length - 1)));
     window.clearTimeout(this.heroSettleTimer);
-    if (!viewport.classList.contains('hero-gliding')) {
-      if (nearest === 0 || nearest === viewport.children.length - 1) {
-        this.recenterHero(viewport);
-      } else {
-        this.heroSettleTimer = window.setTimeout(() => this.recenterHero(viewport), 160);
-      }
-    }
+    this.heroSettleTimer = window.setTimeout(() => {
+      this.heroSettleTimer = 0;
+      this.recenterHero(viewport);
+    }, 160);
   }
 
   private recenterHero(viewport: HTMLElement): void {
@@ -215,13 +213,17 @@ export class HomePage {
   }
 
   protected goToHero(viewport: HTMLElement, index: number): void {
-    viewport.dispatchEvent(new Event('hero-interrupt'));
-    this.scrollToHero(viewport, index);
+    this.lastHeroInteraction = Date.now();
+    const count = this.heroEvents().length;
+    if (count < 2) return;
+    const current = this.activeSlide();
+    const nearest = index + Math.round((current - index) / count) * count;
+    this.scrollToHero(viewport, nearest >= 0 && nearest < count * 3 ? nearest : index);
   }
 
   protected stepHero(viewport: HTMLElement, direction: number): void {
     if (this.heroEvents().length < 2) return;
-    viewport.dispatchEvent(new Event('hero-interrupt'));
+    this.lastHeroInteraction = Date.now();
     this.recenterHero(viewport);
     this.scrollToHero(viewport, this.activeSlide() + direction);
   }
@@ -232,14 +234,57 @@ export class HomePage {
     this.stepHero(viewport, direction);
   }
 
+  private cancelHeroGlide(viewport: HTMLElement): void {
+    if (this.heroFrame !== null) window.cancelAnimationFrame(this.heroFrame);
+    this.heroFrame = null;
+    viewport.classList.remove('hero-gliding');
+  }
+
   private scrollToHero(viewport: HTMLElement, index: number, wraps = false): void {
     const card = viewport.children.item(index) as HTMLElement | null;
     if (!card) return;
+
+    this.cancelHeroGlide(viewport);
+    window.clearTimeout(this.heroSettleTimer);
+    this.heroSettleTimer = 0;
+
+    // Measure once. Frame callbacks only write scrollLeft and change the active card
+    // when its center becomes the closest, keeping Angular work to a minimum.
+    const width = card.offsetWidth;
+    const target = card.offsetLeft - (viewport.clientWidth - width) / 2;
+    const start = viewport.scrollLeft;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    viewport.scrollTo({
-      left: card.offsetLeft - (viewport.clientWidth - card.offsetWidth) / 2,
-      behavior: wraps || reducedMotion ? 'instant' : 'smooth',
-    });
+    if (wraps || reducedMotion || Math.abs(target - start) < 1 || !width) {
+      viewport.scrollTo({ left: target, behavior: 'instant' });
+      this.activeSlide.set(index);
+      return;
+    }
+
+    const duration = HERO_GLIDE_MS * Math.max(1, Math.min(1.5, Math.abs(target - start) / width));
+    const startedAt = performance.now();
+    const lastIndex = viewport.children.length - 1;
+    // Keep CSS scroll snapping from fighting the animation's intermediate positions.
+    viewport.classList.add('hero-gliding');
+    const glide = (now: number) => {
+      const progress = Math.min(1, Math.max(0, (now - startedAt) / duration));
+      const eased = (1 - Math.cos(Math.PI * progress)) / 2;
+      const position = start + (target - start) * eased;
+      viewport.scrollLeft = position;
+      const nearest = Math.max(
+        0,
+        Math.min(lastIndex, Math.round(index + (position - target) / width)),
+      );
+      if (nearest !== this.activeSlide()) this.activeSlide.set(nearest);
+
+      if (progress < 1) {
+        this.heroFrame = window.requestAnimationFrame(glide);
+      } else {
+        this.cancelHeroGlide(viewport);
+        this.activeSlide.set(index);
+        this.recenterHero(viewport);
+      }
+    };
+    this.heroFrame = window.requestAnimationFrame(glide);
   }
 
   protected apply(submit: Event): void {
