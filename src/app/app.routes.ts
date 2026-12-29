@@ -52,6 +52,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/organizer').then((m) => m.OrganizerPage),
   },
   {
+    path: 'organizer/statistics',
+    title: 'Statistiques de vente',
+    data: { eventsPage: true, statisticsPage: true },
+    canActivate: [organizerGuard],
+    loadComponent: () => import('./pages/organizer').then((m) => m.OrganizerPage),
+  },
+  {
     path: 'organizer/events/new',
     title: 'Créer un événement',
     canActivate: [organizerGuard],

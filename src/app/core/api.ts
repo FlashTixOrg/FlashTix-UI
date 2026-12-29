@@ -10,6 +10,7 @@ import {
   EventDetail,
   EventFilter,
   EventPage,
+  EventSummary,
   PaymentResponse,
   QueueStatus,
 } from './models';
@@ -28,6 +29,10 @@ export class EventsApi {
       }
     }
     return this.http.get<EventPage>(`${API}/events`, { params });
+  }
+
+  featured(): Observable<EventSummary[]> {
+    return this.http.get<EventSummary[]>(`${API}/events/featured`);
   }
 
   find(id: number): Observable<EventDetail> {

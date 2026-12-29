@@ -15,25 +15,183 @@
     <a routerLink="/organizer/events" routerLinkActive="active" ariaCurrentWhenActive="page"
       >Mes événements</a
     >
+    <a routerLink="/organizer/statistics" routerLinkActive="active" ariaCurrentWhenActive="page">
+      Statistiques
+    </a>
   </nav>
 
   @if (eventsPage && draftSaved) {
     <p class="notice" role="status">Brouillon enregistré.</p>
   }
   @if (eventsPage) {
-    <div class="actions row">
-      <button
-        class="btn btn-quiet"
-        type="button"
-        (click)="refreshEvents()"
-        [disabled]="submitting() || events.isLoading()"
-      >
-        Actualiser
-      </button>
-      @if (approved()) {
+    @if (!statisticsPage && approved()) {
+      <div class="actions row">
         <a class="btn" routerLink="/organizer/events/new">Créer un événement</a>
-      }
-    </div>
+      </div>
+    }
+    @if (statisticsPage) {
+      <section class="sales-panel stack" aria-labelledby="sales-title">
+        <h2 id="sales-title">Ventes de tous vos événements</h2>
+        @if (sales.hasValue()) {
+          <p class="small muted">Bilan global · toutes périodes</p>
+          <dl class="sales-metrics sales-overview">
+            <div>
+              <dt>Places vendues</dt>
+              <dd>{{ salesTotal().ticketsSold }}</dd>
+            </div>
+            <div>
+              <dt>Réservations confirmées</dt>
+              <dd>{{ salesTotal().reservations }}</dd>
+            </div>
+            <div>
+              <dt>Chiffre d’affaires</dt>
+              <dd>{{ salesTotal().revenue | mad }}</dd>
+            </div>
+            <div>
+              <dt>Billets VIP</dt>
+              <dd>{{ vipSold() }}</dd>
+            </div>
+          </dl>
+          @if (bestSeller(); as best) {
+            <div class="best-seller">
+              <span class="small">Événement le plus vendu</span>
+              <strong>{{ best.title }}</strong>
+              <span>{{ best.sold }} billet(s) vendu(s)</span>
+            </div>
+          } @else {
+            <p class="muted">Aucune vente confirmée pour le moment.</p>
+          }
+          <section class="sales-trend stack" aria-labelledby="trend-heading">
+            <header class="trend-header">
+              <div>
+                <h3 id="trend-heading">Ventes quotidiennes</h3>
+                <p class="muted small" role="status">
+                  {{ chartTickets() }}
+                  {{ chartTickets() === 1 ? 'billet vendu' : 'billets vendus' }} sur la période
+                </p>
+              </div>
+              <div class="trend-segments" role="group" aria-label="Mode d’affichage">
+                <button
+                  type="button"
+                  [attr.aria-pressed]="chartView() === 'chart'"
+                  (click)="chartView.set('chart')"
+                >
+                  Graphique
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-pressed]="chartView() === 'table'"
+                  (click)="chartView.set('table')"
+                >
+                  Tableau
+                </button>
+              </div>
+            </header>
+            <div class="trend-filters">
+              <div class="field">
+                <span id="sales-period-label">Période</span>
+                <div class="trend-segments" role="group" aria-labelledby="sales-period-label">
+                  @for (days of periods; track days) {
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="period() === days"
+                      [attr.aria-label]="'Afficher les ' + days + ' derniers jours'"
+                      (click)="period.set(days)"
+                    >
+                      {{ days }} jours
+                    </button>
+                  }
+                </div>
+              </div>
+              <div class="field trend-event">
+                <label for="sales-event">Événement</label>
+                <div class="trend-select">
+                  <select
+                    #eventField
+                    id="sales-event"
+                    [value]="chartEvent()"
+                    (change)="chartEvent.set(eventField.value)"
+                  >
+                    <option value="">Tous mes événements</option>
+                    @if (events.hasValue()) {
+                      @for (event of events.value(); track event.id) {
+                        <option [value]="event.id">{{ event.title }}</option>
+                      }
+                    }
+                  </select>
+                </div>
+              </div>
+            </div>
+            @if (chartView() === 'table') {
+              <div
+                class="trend-table-wrap"
+                tabindex="0"
+                role="region"
+                aria-label="Ventes quotidiennes"
+              >
+                <table class="trend-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Date</th>
+                      <th scope="col">Billets vendus</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (entry of dailySales(); track entry.day) {
+                      <tr>
+                        <th scope="row">{{ formatSalesDay(entry.day) }}</th>
+                        <td>{{ entry.sold }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else if (chartTickets()) {
+              <figure class="trend-figure">
+                <figcaption class="small muted">Billets vendus par jour</figcaption>
+                <div class="trend-plot" aria-hidden="true">
+                  <div class="trend-scale">
+                    @for (tick of chartTicks(); track tick) {
+                      <span>{{ tick }}</span>
+                    }
+                  </div>
+                  <div class="trend-chart">
+                    @for (entry of dailySales(); track entry.day; let index = $index) {
+                      <div
+                        class="trend-day"
+                        [title]="entry.day + ' — ' + entry.sold + ' billet(s)'"
+                      >
+                        @if (entry.sold) {
+                          <span
+                            class="trend-bar"
+                            [style.height.%]="(100 * entry.sold) / chartMax()"
+                          ></span>
+                        }
+                        @if (index % (period() > 30 ? 7 : period() > 7 ? 3 : 1) === 0 || $last) {
+                          <span class="trend-label"
+                            >{{ entry.day.slice(8) }}/{{ entry.day.slice(5, 7) }}</span
+                          >
+                        }
+                      </div>
+                    }
+                  </div>
+                </div>
+              </figure>
+            } @else {
+              <p class="trend-empty muted">Aucune vente confirmée pour cette sélection.</p>
+            }
+          </section>
+          <p class="muted small">
+            Ventes confirmées. Les coûts ne sont pas enregistrés dans FlashTix.
+          </p>
+        } @else if (sales.error()) {
+          <p role="alert">Les statistiques sont momentanément indisponibles.</p>
+          <button class="btn btn-quiet" type="button" (click)="sales.reload()">Réessayer</button>
+        } @else {
+          <p role="status">Chargement des statistiques…</p>
+        }
+      </section>
+    }
     @if (submittedTitle(); as title) {
       <p class="notice" role="status">« {{ title }} » a été soumis à validation.</p>
     }
@@ -61,6 +219,51 @@
                 [authenticatedCover]="true"
               />
               <div class="event-body">
+                @if (statisticsPage && sales.hasValue()) {
+                  @let metrics = salesByEvent().get(event.id);
+                  <dl class="sales-metrics event-sales">
+                    <div>
+                      <dt>Places vendues</dt>
+                      <dd>{{ metrics?.ticketsSold ?? 0 }}</dd>
+                    </div>
+                    <div>
+                      <dt>Réservations</dt>
+                      <dd>{{ metrics?.reservations ?? 0 }}</dd>
+                    </div>
+                    <div>
+                      <dt>Chiffre d’affaires</dt>
+                      <dd>{{ metrics?.revenue ?? 0 | mad }}</dd>
+                    </div>
+                  </dl>
+                  @if (metrics?.categories?.length) {
+                    <section
+                      class="tier-sales"
+                      [attr.aria-label]="'Ventes par catégorie — ' + event.title"
+                    >
+                      <h3>Ventes par catégorie</h3>
+                      <ul>
+                        @for (tier of metrics?.categories ?? []; track tier.code) {
+                          <li>
+                            <div class="row">
+                              <strong>{{ tier.name || tier.code || 'Sans catégorie' }}</strong>
+                              <span
+                                >{{ tier.ticketsSold }} billet(s) · {{ tier.revenue | mad }}</span
+                              >
+                            </div>
+                            <progress
+                              [value]="tier.ticketsSold"
+                              [max]="metrics?.ticketsSold ?? 1"
+                              [attr.aria-label]="
+                                (tier.name || tier.code || 'Sans catégorie') +
+                                ' : part des billets vendus'
+                              "
+                            ></progress>
+                          </li>
+                        }
+                      </ul>
+                    </section>
+                  }
+                }
                 <div class="row">
                   <span
                     class="badge"
@@ -100,7 +303,7 @@
                     <p class="small">Vente flash</p>
                   }
                 </details>
-                @if (event.status === 'BROUILLON') {
+                @if (!statisticsPage && event.status === 'BROUILLON') {
                   @if (confirmId() === event.id) {
                     <div class="confirm stack">
                       <p id="submit-{{ event.id }}">
@@ -163,68 +366,161 @@
   } @else if (account.hasValue()) {
     @let organizer = account.value();
 
-    <section class="account-card stack" aria-labelledby="organizer-profile">
-      <h2 id="organizer-profile">{{ organizer?.companyName || 'Activer mon compte' }}</h2>
-      @switch (organizer?.status) {
-        @case ('VALIDE') {
-          <span class="badge approved" role="status">Compte validé</span>
-          @if (organizer?.email; as email) {
-            <p class="muted">{{ email }}</p>
-          }
-          <a class="btn" routerLink="/organizer/events">Voir mes événements</a>
-        }
-        @case ('EN_ATTENTE') {
-          <span class="badge" role="status">En attente de validation</span>
-          <p>
-            Un administrateur doit valider votre compte avant que vous puissiez créer un événement.
-          </p>
-          <button
-            class="btn btn-quiet"
-            type="button"
-            (click)="account.reload()"
-            [disabled]="account.isLoading()"
-          >
-            Actualiser le statut
-          </button>
-        }
-        @case ('REFUSE') {
-          <span class="badge rejected" role="status">Demande refusée</span>
-          @if (organizer?.reason; as reason) {
-            <p class="feedback">{{ reason }}</p>
-          }
-        }
-        @default {
-          <p>Envoyez le nom de votre organisation pour demander la validation de votre compte.</p>
-        }
-      }
-
-      @if (!organizer || organizer.status === 'REFUSE') {
-        <form class="stack" (submit)="apply($event)">
-          <div class="field">
-            <label for="company-name">Nom de l’organisation</label>
-            <input
-              id="company-name"
-              name="companyName"
-              required
-              maxlength="200"
-              autocomplete="organization"
-              [value]="organizer?.companyName ?? ''"
-              [readOnly]="saving()"
-            />
+    <div class="profile-grid" [class.has-account]="organizer !== null">
+      <section class="account-card stack" aria-labelledby="organizer-profile">
+        <h2 id="organizer-profile">Profil organisateur</h2>
+        <dl class="profile-details">
+          <div>
+            <dt>Nom du titulaire</dt>
+            <dd>{{ auth.userName() }}</dd>
           </div>
-          @if (actionError()) {
-            <p class="feedback" role="alert">{{ actionError() }}</p>
+          <div>
+            <dt>Organisation</dt>
+            <dd>{{ organizer?.companyName || 'Non renseignée' }}</dd>
+          </div>
+          <div>
+            <dt>Adresse e-mail</dt>
+            <dd>{{ organizer?.email || auth.userEmail() || 'Non renseignée' }}</dd>
+          </div>
+        </dl>
+        @switch (organizer?.status) {
+          @case ('VALIDE') {
+            <span class="badge approved" role="status">Compte validé</span>
           }
-          <button class="btn" type="submit" [disabled]="saving()">
-            @if (saving()) {
-              Envoi…
-            } @else {
-              {{ organizer ? 'Renvoyer la demande' : 'Demander la validation' }}
+          @case ('EN_ATTENTE') {
+            <span class="badge" role="status">En attente de validation</span>
+            <p>
+              Un administrateur doit valider votre compte avant que vous puissiez créer un
+              événement.
+            </p>
+          }
+          @case ('REFUSE') {
+            <span class="badge rejected" role="status">Demande refusée</span>
+            @if (organizer?.reason; as reason) {
+              <p class="feedback">{{ reason }}</p>
             }
-          </button>
-        </form>
+          }
+          @default {
+            <p>Envoyez le nom de votre organisation pour demander la validation de votre compte.</p>
+          }
+        }
+
+        @if (!organizer || organizer.status === 'REFUSE') {
+          <form class="stack" (submit)="apply($event)">
+            <div class="field">
+              <label for="company-name">Nom de l’organisation</label>
+              <input
+                id="company-name"
+                name="companyName"
+                required
+                maxlength="200"
+                autocomplete="organization"
+                [value]="organizer?.companyName ?? ''"
+                [readOnly]="saving()"
+              />
+            </div>
+            @if (actionError()) {
+              <p class="feedback" role="alert">{{ actionError() }}</p>
+            }
+            <button class="btn" type="submit" [disabled]="saving()">
+              @if (saving()) {
+                Envoi…
+              } @else {
+                {{ organizer ? 'Renvoyer la demande' : 'Demander la validation' }}
+              }
+            </button>
+          </form>
+        }
+      </section>
+      @if (organizer) {
+        <section class="account-card stack" aria-labelledby="organizer-activity">
+          <h2 id="organizer-activity">Mes événements</h2>
+          @if (events.hasValue()) {
+            <div class="profile-total">
+              <strong>{{ profileActivity().total }}</strong>
+              <span>{{
+                profileActivity().total === 1 ? 'Événement au total' : 'Événements au total'
+              }}</span>
+            </div>
+            @if (profileActivity().total) {
+              <dl class="profile-statuses">
+                @for (entry of profileActivity().statuses; track entry[0]) {
+                  <div>
+                    <dt>{{ labels[entry[0]] }}</dt>
+                    <dd>{{ entry[1] }}</dd>
+                  </div>
+                }
+              </dl>
+            }
+          } @else if (events.error()) {
+            <p role="alert">Le récapitulatif des événements est indisponible.</p>
+            <button class="btn btn-quiet" type="button" (click)="events.reload()">Réessayer</button>
+          } @else {
+            <p class="muted" role="status">Chargement des événements…</p>
+          }
+          <a class="btn btn-quiet" routerLink="/organizer/events">Voir mes événements</a>
+        </section>
+        <section class="account-card stack" aria-labelledby="organizer-drafts">
+          <h2 id="organizer-drafts">À traiter</h2>
+          @if (events.hasValue()) {
+            @if (draftsToReview().length) {
+              <ul class="pending-event-list draft-review-list">
+                @for (draft of draftsToReview(); track draft.id) {
+                  <li>
+                    <div class="stack">
+                      <strong>{{ draft.title }}</strong>
+                      <span class="small muted">{{
+                        draft.reason ? 'À corriger après un refus' : 'Brouillon à terminer'
+                      }}</span>
+                      @if (draft.reason) {
+                        <span class="small">{{ draft.reason }}</span>
+                      }
+                      <a [routerLink]="['/organizer/events', draft.id, 'edit']">
+                        {{ draft.reason ? 'Corriger le brouillon' : 'Reprendre le brouillon' }}
+                      </a>
+                    </div>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="muted">Aucun brouillon à traiter.</p>
+              @if (approved()) {
+                <a class="btn btn-quiet" routerLink="/organizer/events/new">Créer un événement</a>
+              }
+            }
+          } @else if (events.error()) {
+            <p class="muted">Les brouillons sont momentanément indisponibles.</p>
+          } @else {
+            <p class="muted" role="status">Chargement des brouillons…</p>
+          }
+        </section>
+        @if (events.hasValue()) {
+          <section
+            class="account-card profile-pending stack"
+            aria-labelledby="organizer-pending-events"
+          >
+            <div class="row">
+              <h2 id="organizer-pending-events">Événements en attente de validation</h2>
+              <span class="badge" aria-label="Nombre d’événements en attente">{{
+                pendingEvents().length
+              }}</span>
+            </div>
+            @if (pendingEvents().length) {
+              <ul class="pending-event-list">
+                @for (event of pendingEvents(); track event.id) {
+                  <li>
+                    <strong>{{ event.title }}</strong>
+                    <span class="muted small">{{ event.eventDate | when }} · {{ event.city }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="muted">Aucun événement en attente de validation.</p>
+            }
+          </section>
+        }
       }
-    </section>
+    </div>
   } @else {
     <p class="muted" role="status">Chargement de votre compte…</p>
   }

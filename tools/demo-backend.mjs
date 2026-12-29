@@ -365,6 +365,35 @@ function api(request, url, body) {
   const path = url.pathname;
   const route = (method, pattern) => (request.method === method ? pattern.exec(path) : null);
   let m;
+  if (request.method === 'GET' && path === '/api/events/featured') {
+    const sold = new Map();
+    for (const booking of bookings) {
+      if (booking.status === 'CONFIRMED') {
+        sold.set(booking.eventId, (sold.get(booking.eventId) ?? 0) + booking.quantity);
+      }
+    }
+    const featured = events
+      .filter(
+        (event) =>
+          event.status === 'VENTES_OUVERTES' &&
+          Date.parse(event.eventDate) > now() &&
+          detail(event).ticketCategories.some((tier) => tier.available > 0),
+      )
+      .sort(
+        (a, b) =>
+          (sold.get(b.id) ?? 0) - (sold.get(a.id) ?? 0) ||
+          a.eventDate.localeCompare(b.eventDate) ||
+          a.id - b.id,
+      )
+      .slice(0, 3);
+    return [
+      200,
+      featured.map(({ ticketCategories, description: _d, reason: _r, ...event }) => ({
+        ...event,
+        minPrice: Math.min(...ticketCategories.map((tier) => tier.price)),
+      })),
+    ];
+  }
   if (route('GET', /^\/api\/events$/)) return [200, search(url.searchParams)];
   if ((m = route('GET', /^\/api\/events\/(\d+)$/))) {
     const e = events.find((x) => x.id === Number(m[1]) && VISIBLE.includes(x.status));

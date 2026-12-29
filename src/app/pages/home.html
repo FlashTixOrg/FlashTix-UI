@@ -1,49 +1,74 @@
 <div class="client-home">
   @if (!filtered()) {
     @let events = heroEvents();
-    <section class="stage" aria-label="Latest events">
+    <section class="stage" aria-label="Best-selling events">
       @if (events.length) {
         <div class="carousel">
           <div
             class="slides"
+            [class.single]="events.length === 1"
             #slides
             role="region"
             tabindex="0"
-            aria-label="Scroll through latest events"
+            aria-label="Best-selling events carousel"
+            (scroll)="trackHero(slides)"
+            (keydown.arrowleft)="heroKey($event, slides, -1)"
+            (keydown.arrowright)="heroKey($event, slides, 1)"
           >
-            @for (event of events; track event.id) {
-              <article class="inner">
-                <div class="lead">
-                  <div class="row"><app-sale-badge [event]="event" /></div>
-                  <h2>{{ event.title }}</h2>
-                  <p class="where">
-                    {{ event.eventDate | when }}<br />{{ event.venue }}, {{ event.city }}
-                  </p>
-                  <div class="row">
-                    <a class="btn btn-flash" [routerLink]="['/events', event.id]">See tickets</a>
-                    <p>
-                      From <strong class="num">{{ event.minPrice | mad }}</strong>
-                    </p>
-                  </div>
-                </div>
+            @for (event of heroSlides(); track $index; let index = $index) {
+              <article
+                class="hero-card"
+                [class.current]="activeEvent() === index % events.length"
+                [attr.aria-label]="
+                  'Event ' + ((index % events.length) + 1) + ' of ' + events.length
+                "
+              >
                 <app-poster
-                  class="lead-art"
+                  class="hero-art"
                   [category]="event.category"
                   [eventId]="event.id"
                   [coverPhotoUrl]="event.coverPhotoUrl"
                   [city]="event.city"
                 />
+                <div class="hero-information">
+                  <app-sale-badge [event]="event" />
+                  <h2>{{ event.title }}</h2>
+                  <p class="where">
+                    {{ event.eventDate | when }} · {{ event.venue }}, {{ event.city }}
+                  </p>
+                  <div class="row">
+                    @if (activeSlide() === index) {
+                      <a class="btn btn-flash" [routerLink]="['/events', event.id]">See tickets</a>
+                    } @else {
+                      <button
+                        class="btn btn-flash"
+                        type="button"
+                        (click)="goToHero(slides, index)"
+                        [attr.tabindex]="-1"
+                      >
+                        View event
+                      </button>
+                    }
+                    <p>
+                      From <strong class="num">{{ event.minPrice | mad }}</strong>
+                    </p>
+                  </div>
+                </div>
               </article>
             }
           </div>
           @if (events.length > 1) {
             <div class="slide-controls">
-              <button type="button" (click)="stepHero(slides, -1)" aria-label="Previous event">
-                <app-icon name="left" />
-              </button>
-              <button type="button" (click)="stepHero(slides, 1)" aria-label="Next event">
-                <app-icon name="right" />
-              </button>
+              <div class="hero-dots" role="group" aria-label="Choose an event">
+                @for (event of events; track event.id; let index = $index) {
+                  <button
+                    type="button"
+                    [attr.aria-label]="event.title"
+                    [attr.aria-current]="activeEvent() === index ? 'true' : null"
+                    (click)="goToHero(slides, events.length + index)"
+                  ></button>
+                }
+              </div>
             </div>
           }
         </div>

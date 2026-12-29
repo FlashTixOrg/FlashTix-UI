@@ -11,6 +11,22 @@ export interface OrganizerAccount {
   reason: string | null;
 }
 
+export interface CategorySales {
+  code: string | null;
+  name: string | null;
+  ticketsSold: number;
+  revenue: number;
+}
+
+export interface EventSales {
+  eventId: number;
+  ticketsSold: number;
+  reservations: number;
+  revenue: number;
+  categories?: CategorySales[];
+  daily?: { day: string; ticketsSold: number }[];
+}
+
 export interface EventDraft {
   title: string;
   description: string;
@@ -40,6 +56,10 @@ export class OrganizerApi {
   events() {
     return this.http.get<EventDetail[]>(`${API}/events/mine`);
   }
+  sales() {
+    return this.http.get<EventSales[]>(`${API}/events/mine/sales`);
+  }
+
   saveDraft(draft: EventDraft, id: number | null) {
     return id === null
       ? this.http.post<EventDetail>(`${API}/events`, draft)

@@ -1,7 +1,8 @@
 import { inject, Service } from '@angular/core';
-import { expand, EMPTY, map, Observable, reduce, take } from 'rxjs';
+import { expand, EMPTY, map, Observable, reduce, retry, take, throwError, timer } from 'rxjs';
 import { EventsApi } from './api';
 import { EventFilter, EventSummary } from './models';
+import { statusOf } from './problem';
 
 /**
  * What the home page needs and the backend does not offer yet.
@@ -22,13 +23,12 @@ export class MockDiscoveryService extends DiscoveryService {
   private readonly events = inject(EventsApi);
 
   featured(): Observable<EventSummary[]> {
-    return this.events.search({}).pipe(
-      map(({ events }) =>
-        [...events]
-          .filter((e) => e.status !== 'COMPLET')
-          .sort((a, b) => b.id - a.id)
-          .slice(0, 3),
-      ),
+    return this.events.featured().pipe(
+      retry({
+        count: 7,
+        delay: (error: unknown) =>
+          statusOf(error) === 503 ? timer(5000) : throwError(() => error),
+      }),
     );
   }
 

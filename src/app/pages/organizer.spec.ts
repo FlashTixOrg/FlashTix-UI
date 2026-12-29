@@ -18,7 +18,13 @@ describe('Organizer workspace', () => {
         provideHttpClientTesting(),
         {
           provide: Auth,
-          useValue: { ready: Promise.resolve(), signedIn: () => true, isOrganizer: () => true },
+          useValue: {
+            ready: Promise.resolve(),
+            signedIn: () => true,
+            isOrganizer: () => true,
+            userName: () => 'Sara Amrani',
+            userEmail: () => 'sara@example.test',
+          },
         },
       ],
     });
@@ -37,8 +43,47 @@ describe('Organizer workspace', () => {
     const request = http.expectOne({ method: 'PUT', url: '/api/organizers/me' });
     expect(request.request.body).toEqual({ companyName: 'Atlas Events' });
     request.flush({ companyName: 'Atlas Events', status: 'EN_ATTENTE' });
-    await harness.fixture.whenStable();
+    await Promise.resolve();
+    TestBed.tick();
 
+    http.expectOne('/api/events/mine').flush([
+      { id: 7, status: 'BROUILLON', title: 'Brouillon privé' },
+      {
+        id: 9,
+        status: 'VENTES_OUVERTES',
+        title: 'Concert publié',
+        venue: 'Théâtre',
+        city: 'Rabat',
+        eventDate: '2099-07-01T20:00',
+      },
+      {
+        id: 10,
+        status: 'PUBLIE',
+        title: 'Festival publié plus tard',
+        city: 'Fès',
+        eventDate: '2099-07-02T20:00',
+      },
+      {
+        id: 8,
+        status: 'EN_ATTENTE',
+        title: 'Festival soumis',
+        city: 'Rabat',
+        eventDate: '2099-06-20T20:00',
+      },
+    ]);
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement?.textContent).toContain('Sara Amrani');
+    expect(harness.routeNativeElement?.textContent).toContain('sara@example.test');
+    expect(
+      harness.routeNativeElement?.querySelector('.profile-total strong')?.textContent?.trim(),
+    ).toBe('4');
+    const drafts = harness.routeNativeElement?.querySelector('.draft-review-list');
+    expect(drafts?.textContent).toContain('Brouillon privé');
+    expect(drafts?.textContent).not.toContain('Concert publié');
+    expect(drafts?.querySelector('a')?.getAttribute('href')).toBe('/organizer/events/7/edit');
+    const pending = harness.routeNativeElement?.querySelector('.profile-pending');
+    expect(pending?.textContent).toContain('Festival soumis');
+    expect(pending?.textContent).not.toContain('Brouillon privé');
     expect(harness.routeNativeElement?.textContent).toContain('En attente de validation');
     expect(harness.routeNativeElement?.querySelector('#company-name')).toBeNull();
     http.verify();
@@ -125,13 +170,7 @@ describe('Organizer workspace', () => {
     expect(page.textContent).toContain('En attente de validation');
     expect(button('Soumettre à validation')).toBeUndefined();
 
-    button('Actualiser')!.click();
-    TestBed.tick();
-    http.expectOne('/api/organizers/me').flush({ status: 'VALIDE' });
-    http.expectOne('/api/events/mine').flush([{ ...draft, reason: 'Préciser le lieu' }]);
-    await harness.fixture.whenStable();
-    expect(page.textContent).toContain('Préciser le lieu');
-    expect(button('Soumettre à validation')).toBeDefined();
+    expect(button('Actualiser')).toBeUndefined();
     http.verify();
   });
 });

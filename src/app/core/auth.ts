@@ -18,6 +18,7 @@ export class Auth {
 
   readonly status = this.state.asReadonly();
   readonly signedIn = computed(() => this.state() === 'signed-in');
+  readonly userEmail = computed(() => text(this.claims()['email']));
   readonly userName = computed(() => {
     const claims = this.claims();
     const name = [text(claims['given_name']), text(claims['family_name'])]
