@@ -1,0 +1,76 @@
+@use './client-theme';
+
+:host {
+  min-block-size: calc(100dvh - var(--header-height));
+}
+
+.sign-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 68rem;
+  padding-block: clamp(1.25rem, 6vw, 4.5rem);
+}
+
+.sign-in-photo {
+  position: relative;
+  overflow: hidden;
+  min-height: 10rem;
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  background: var(--stage);
+
+  img,
+  &::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  img {
+    object-fit: cover;
+  }
+
+  &::after {
+    background: linear-gradient(140deg, var(--stage), transparent 85%);
+    opacity: 0.76;
+    content: '';
+  }
+}
+
+.sign-in-card {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-4);
+  padding: clamp(1.25rem, 4vw, 3rem);
+  border: 1px solid var(--line);
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  background: var(--bg-raised);
+}
+
+h1 {
+  font-size: clamp(2rem, 4vw, 3.25rem);
+}
+
+.intro {
+  color: var(--text-muted);
+}
+
+.btn {
+  border-radius: 99px;
+}
+
+@media (min-width: 50rem) {
+  .sign-in {
+    grid-template-columns: 2fr 3fr;
+  }
+
+  .sign-in-photo {
+    min-height: 24rem;
+    border-radius: var(--radius-panel) 0 0 var(--radius-panel);
+  }
+
+  .sign-in-card {
+    border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
+  }
+}

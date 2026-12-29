@@ -1,0 +1,231 @@
+<div class="page">
+  <header class="heading">
+    <p>Espace organisateur</p>
+    <h1 tabindex="-1">{{ title }}</h1>
+  </header>
+
+  <nav class="tabs" aria-label="Espace organisateur">
+    <a
+      routerLink="/organizer"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      ariaCurrentWhenActive="page"
+      >Mon compte</a
+    >
+    <a routerLink="/organizer/events" routerLinkActive="active" ariaCurrentWhenActive="page"
+      >Mes événements</a
+    >
+  </nav>
+
+  @if (eventsPage && draftSaved) {
+    <p class="notice" role="status">Brouillon enregistré.</p>
+  }
+  @if (eventsPage) {
+    <div class="actions row">
+      <button
+        class="btn btn-quiet"
+        type="button"
+        (click)="refreshEvents()"
+        [disabled]="submitting() || events.isLoading()"
+      >
+        Actualiser
+      </button>
+      @if (approved()) {
+        <a class="btn" routerLink="/organizer/events/new">Créer un événement</a>
+      }
+    </div>
+    @if (submittedTitle(); as title) {
+      <p class="notice" role="status">« {{ title }} » a été soumis à validation.</p>
+    }
+    @if (submissionError(); as message) {
+      <p class="notice danger" role="alert">{{ message }}</p>
+    }
+  }
+  @if (error()) {
+    <app-message heading="Chargement impossible" [body]="error()" [error]="true">
+      <button class="btn" type="button" (click)="eventsPage ? events.reload() : account.reload()">
+        Réessayer
+      </button>
+    </app-message>
+  } @else if (eventsPage) {
+    @if (events.hasValue()) {
+      @if (events.value().length) {
+        <ul class="event-list">
+          @for (event of events.value(); track event.id) {
+            <li class="event-card">
+              <app-poster
+                [eventId]="event.id"
+                [category]="event.category"
+                [city]="event.city"
+                [coverPhotoUrl]="event.coverPhotoUrl"
+                [authenticatedCover]="true"
+              />
+              <div class="event-body">
+                <div class="row">
+                  <span
+                    class="badge"
+                    [class.approved]="
+                      event.status === 'VENTES_OUVERTES' || event.status === 'PUBLIE'
+                    "
+                    >{{ labels[event.status] }}</span
+                  >
+                  <span class="muted small">{{ categories[event.category] }}</span>
+                </div>
+                <h2>{{ event.title }}</h2>
+                <p>{{ event.venue }}, {{ event.city }}</p>
+                <p class="muted">{{ event.eventDate | when }}</p>
+                @if (event.reason) {
+                  <p class="feedback">{{ event.reason }}</p>
+                }
+                <details>
+                  <summary>Billetterie et capacité</summary>
+                  <ul class="tiers">
+                    @for (tier of event.ticketCategories; track tier.code) {
+                      <li>
+                        <strong>{{ tier.name }} · {{ tier.price | mad }}</strong>
+                        <span class="muted small">
+                          {{ tier.capacity }} places
+                          @if (tier.seats?.length) {
+                            numérotées
+                          }
+                          @if (tier.available !== null) {
+                            · {{ tier.available }} disponibles
+                          }
+                        </span>
+                      </li>
+                    }
+                  </ul>
+                  <p class="muted small">Ouverture des ventes · {{ event.salesOpenAt | when }}</p>
+                  @if (event.flashSale) {
+                    <p class="small">Vente flash</p>
+                  }
+                </details>
+                @if (event.status === 'BROUILLON') {
+                  @if (confirmId() === event.id) {
+                    <div class="confirm stack">
+                      <p id="submit-{{ event.id }}">
+                        Soumettre « {{ event.title }} » ? Le brouillon ne sera plus modifiable
+                        pendant la validation.
+                      </p>
+                      <div class="row" role="group" [attr.aria-labelledby]="'submit-' + event.id">
+                        <button
+                          class="btn"
+                          type="button"
+                          (click)="submitDraft(event)"
+                          [disabled]="submitting() || !approved()"
+                        >
+                          {{ submitting() ? 'Envoi…' : 'Confirmer l’envoi' }}
+                        </button>
+                        <button
+                          class="btn btn-quiet"
+                          type="button"
+                          (click)="confirmId.set(null)"
+                          [disabled]="submitting()"
+                        >
+                          Annuler
+                        </button>
+                      </div>
+                    </div>
+                  } @else {
+                    <div class="row draft-actions">
+                      <a
+                        class="btn btn-quiet"
+                        [routerLink]="['/organizer/events', event.id, 'edit']"
+                        >Modifier le brouillon</a
+                      >
+                      @if (approved()) {
+                        <button
+                          class="btn"
+                          type="button"
+                          (click)="confirmSubmission(event.id)"
+                          [disabled]="submitting()"
+                        >
+                          Soumettre à validation
+                        </button>
+                      }
+                    </div>
+                  }
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-message
+          heading="Aucun événement"
+          body="Les événements de votre organisation apparaîtront ici."
+          icon="calendar"
+        />
+      }
+    } @else {
+      <p class="muted" role="status">Chargement de vos événements…</p>
+    }
+  } @else if (account.hasValue()) {
+    @let organizer = account.value();
+
+    <section class="account-card stack" aria-labelledby="organizer-profile">
+      <h2 id="organizer-profile">{{ organizer?.companyName || 'Activer mon compte' }}</h2>
+      @switch (organizer?.status) {
+        @case ('VALIDE') {
+          <span class="badge approved" role="status">Compte validé</span>
+          @if (organizer?.email; as email) {
+            <p class="muted">{{ email }}</p>
+          }
+          <a class="btn" routerLink="/organizer/events">Voir mes événements</a>
+        }
+        @case ('EN_ATTENTE') {
+          <span class="badge" role="status">En attente de validation</span>
+          <p>
+            Un administrateur doit valider votre compte avant que vous puissiez créer un événement.
+          </p>
+          <button
+            class="btn btn-quiet"
+            type="button"
+            (click)="account.reload()"
+            [disabled]="account.isLoading()"
+          >
+            Actualiser le statut
+          </button>
+        }
+        @case ('REFUSE') {
+          <span class="badge rejected" role="status">Demande refusée</span>
+          @if (organizer?.reason; as reason) {
+            <p class="feedback">{{ reason }}</p>
+          }
+        }
+        @default {
+          <p>Envoyez le nom de votre organisation pour demander la validation de votre compte.</p>
+        }
+      }
+
+      @if (!organizer || organizer.status === 'REFUSE') {
+        <form class="stack" (submit)="apply($event)">
+          <div class="field">
+            <label for="company-name">Nom de l’organisation</label>
+            <input
+              id="company-name"
+              name="companyName"
+              required
+              maxlength="200"
+              autocomplete="organization"
+              [value]="organizer?.companyName ?? ''"
+              [readOnly]="saving()"
+            />
+          </div>
+          @if (actionError()) {
+            <p class="feedback" role="alert">{{ actionError() }}</p>
+          }
+          <button class="btn" type="submit" [disabled]="saving()">
+            @if (saving()) {
+              Envoi…
+            } @else {
+              {{ organizer ? 'Renvoyer la demande' : 'Demander la validation' }}
+            }
+          </button>
+        </form>
+      }
+    </section>
+  } @else {
+    <p class="muted" role="status">Chargement de votre compte…</p>
+  }
+</div>

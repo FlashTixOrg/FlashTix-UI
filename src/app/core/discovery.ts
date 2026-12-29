@@ -26,7 +26,7 @@ export class MockDiscoveryService extends DiscoveryService {
       map(({ events }) =>
         [...events]
           .filter((e) => e.status !== 'COMPLET')
-          .sort((a, b) => Number(b.flashSale) - Number(a.flashSale))
+          .sort((a, b) => b.id - a.id)
           .slice(0, 3),
       ),
     );

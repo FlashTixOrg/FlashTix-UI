@@ -1,9 +1,14 @@
 import { Routes } from '@angular/router';
-import { signedInGuard } from './core/auth';
+import {
+  organizerGuard,
+  organizerLandingGuard,
+  organizerPendingGuard,
+  signedInGuard,
+} from './core/auth';
 import { HomePage } from './pages/home';
 
 export const routes: Routes = [
-  { path: '', component: HomePage, title: 'Events' },
+  { path: '', component: HomePage, title: 'Events', canActivate: [organizerLandingGuard] },
   {
     path: 'events/:id',
     title: 'Event',
@@ -26,6 +31,37 @@ export const routes: Routes = [
     title: 'Booking',
     canActivate: [signedInGuard],
     loadComponent: () => import('./pages/booking').then((m) => m.BookingPage),
+  },
+  {
+    path: 'organizer/pending',
+    title: 'Validation du compte organisateur',
+    canActivate: [organizerPendingGuard],
+    loadComponent: () => import('./pages/organizer-pending').then((m) => m.OrganizerPendingPage),
+  },
+  {
+    path: 'organizer',
+    title: 'Mon compte organisateur',
+    canActivate: [organizerGuard],
+    loadComponent: () => import('./pages/organizer').then((m) => m.OrganizerPage),
+  },
+  {
+    path: 'organizer/events',
+    title: 'Mes événements',
+    data: { eventsPage: true },
+    canActivate: [organizerGuard],
+    loadComponent: () => import('./pages/organizer').then((m) => m.OrganizerPage),
+  },
+  {
+    path: 'organizer/events/new',
+    title: 'Créer un événement',
+    canActivate: [organizerGuard],
+    loadComponent: () => import('./pages/event-draft').then((m) => m.EventDraftPage),
+  },
+  {
+    path: 'organizer/events/:id/edit',
+    title: 'Modifier le brouillon',
+    canActivate: [organizerGuard],
+    loadComponent: () => import('./pages/event-draft').then((m) => m.EventDraftPage),
   },
   {
     path: 'sign-in',

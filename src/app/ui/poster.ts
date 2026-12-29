@@ -1,22 +1,26 @@
+import { HttpClient } from '@angular/common/http';
 import {
   afterNextRender,
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   input,
   linkedSignal,
   signal,
 } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { EMPTY } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { ArtworkService } from '../core/artwork';
 import { EventCategory } from '../core/models';
 
 const PLAY_MS = 1500;
 
 /**
- * Artwork of an event. The backend stores no image, so this is a photo when ArtworkService knows one,
- * and otherwise a generated poster: each category has its own figure, varied by the event id.
+ * Shows the organizer’s cover, a photo from ArtworkService, or a generated poster.
  * The poster plays once when the mouse enters, on tap and on keyboard focus. A parent marked
  * `data-plays-art` widens that area, for cards whose link covers the poster.
  */
@@ -25,12 +29,12 @@ const PLAY_MS = 1500;
   template: `
     @if (photo(); as p) {
       <img
-        [src]="p.src"
+        [src]="p"
         alt=""
         width="960"
         height="720"
         decoding="async"
-        (error)="photo.set(null)"
+        (error)="photo.set(p === cover() ? artworkUrl() : null)"
       />
     } @else {
       <svg
@@ -211,12 +215,28 @@ export class Poster {
   /** Without a city there is no photo, only the generated poster. */
   readonly city = input<string>();
 
+  readonly coverPhotoUrl = input<string | null>();
+  readonly authenticatedCover = input(false);
+
+  private readonly http = inject(HttpClient, { optional: true });
   private readonly artwork = inject(ArtworkService);
-  protected readonly playing = signal(false);
-  /** Cleared when the file does not load, which brings the poster back. */
-  protected readonly photo = linkedSignal(() =>
-    this.artwork.photoFor(this.category(), this.city()),
+  private readonly coverUrl = computed(() => {
+    const path = this.coverPhotoUrl();
+    return path ? `${environment.gatewayUrl}${path}` : undefined;
+  });
+  private readonly privateCover = rxResource({
+    params: () => (this.authenticatedCover() ? this.coverUrl() : undefined),
+    stream: ({ params }) => this.http?.get(params, { responseType: 'blob' }) ?? EMPTY,
+  });
+  private readonly privateCoverObjectUrl = signal<string | null>(null);
+  protected readonly cover = computed(() =>
+    this.authenticatedCover() ? this.privateCoverObjectUrl() : this.coverUrl(),
   );
+  protected readonly artworkUrl = computed(
+    () => this.artwork.photoFor(this.category(), this.city())?.src ?? null,
+  );
+  protected readonly playing = signal(false);
+  protected readonly photo = linkedSignal(() => this.cover() ?? this.artworkUrl());
 
   protected readonly tone = computed(() => this.eventId() % 4);
   protected readonly seed = computed(() => (this.eventId() * 7) % 10);
@@ -227,6 +247,14 @@ export class Poster {
   );
 
   constructor() {
+    effect((onCleanup) => {
+      const url = this.privateCover.hasValue()
+        ? URL.createObjectURL(this.privateCover.value())
+        : null;
+      this.privateCoverObjectUrl.set(url);
+      if (url) onCleanup(() => URL.revokeObjectURL(url));
+    });
+
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const listeners = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;

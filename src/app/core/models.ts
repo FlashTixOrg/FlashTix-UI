@@ -33,6 +33,7 @@ export interface EventSummary {
   flashSale: boolean;
   status: EventStatus;
   minPrice: number;
+  coverPhotoUrl?: string | null;
 }
 
 export interface EventPage {
@@ -47,6 +48,8 @@ export interface TicketTier {
   name: string;
   price: number;
   capacity: number;
+  /** Defined seats for this tier. Empty or absent means general admission. */
+  seats?: string[];
   /** Indicative, up to 30 s old. */
   available: number | null;
 }

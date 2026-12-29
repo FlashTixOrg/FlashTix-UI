@@ -26,10 +26,10 @@ import { Icon, IconName } from './icon';
       margin-right: 0.35em;
     }
     .stub {
-      fill: var(--blue-600);
+      fill: var(--wordmark-stub, var(--blue-600));
     }
     .f {
-      fill: var(--lemon-400);
+      fill: var(--wordmark-letter, var(--lemon-400));
     }
     .wide {
       font-stretch: var(--width-wide);

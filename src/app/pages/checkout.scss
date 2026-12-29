@@ -1,0 +1,69 @@
+.seat-picker {
+  width: min(100%, 30rem);
+  min-inline-size: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--bg-raised);
+
+  legend {
+    padding-inline: var(--space-2);
+    font-weight: 700;
+  }
+
+  input {
+    width: 100%;
+    border-radius: 0.875rem;
+  }
+}
+
+.seat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: var(--space-2);
+}
+
+.selected-seats,
+.seat-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.seat-pages {
+  justify-content: space-between;
+}
+
+.seat-option,
+.seat-chip {
+  min-height: 2.75rem;
+  padding: var(--space-2);
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.75rem;
+  background: var(--bg-raised);
+  color: var(--text);
+  font-weight: 650;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--action);
+  }
+
+  &:disabled {
+    opacity: 0.58;
+    cursor: default;
+  }
+}
+
+.seat-option[aria-pressed='true'],
+.seat-chip {
+  border-color: var(--action);
+  color: var(--action);
+}
+
+.ticket-body .total {
+  border: 0;
+  padding-top: 0;
+}

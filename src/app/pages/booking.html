@@ -1,4 +1,5 @@
 <div class="page">
+  <a class="back" routerLink="/bookings"><app-icon name="left" /> My bookings</a>
   <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
   @if (flow.booking(); as b) {
     @if (b.status === 'PENDING' || b.status === 'CONFIRMED') {
@@ -87,6 +88,25 @@
                     the entrance.
                   </p>
                 }
+                <div class="row" role="group" aria-label="Ticket downloads">
+                  @for (number of ticketNumbers(); track number) {
+                    <button
+                      class="btn btn-quiet"
+                      type="button"
+                      [disabled]="downloading() !== null"
+                      (click)="downloadTicket(b, number)"
+                    >
+                      {{
+                        downloading() === number
+                          ? 'Preparing PDF…'
+                          : 'Download ticket ' + number + ' (PDF)'
+                      }}
+                    </button>
+                  }
+                </div>
+                @if (downloadError(); as error) {
+                  <p class="notice danger" role="alert">{{ error }}</p>
+                }
               }
               @case ('EXPIRED') {
                 <h1 tabindex="-1">This hold expired</h1>
@@ -142,34 +162,38 @@
         }
       </section>
 
-      <aside class="panel stack" aria-labelledby="summary-title">
-        <div class="row between">
-          <h2 id="summary-title">Booking {{ b.id }}</h2>
-          <app-booking-status [status]="b.status" />
+      <aside class="ticket" aria-labelledby="summary-title">
+        <div class="ticket-head">
+          <div class="row between">
+            <h2 id="summary-title"><app-icon name="ticket" /> Booking {{ b.id }}</h2>
+            <app-booking-status [status]="b.status" />
+          </div>
+          <h3>{{ b.eventTitle }}</h3>
         </div>
-        <h3>{{ b.eventTitle }}</h3>
-        <p>
-          {{ b.eventDate | when }}
-          @if (b.eventCity) {
-            <br />{{ b.eventCity }}
-          }
-        </p>
-        <dl>
-          <div>
-            <dt>{{ b.categoryName ?? 'Ticket' }}</dt>
-            <dd class="num">{{ b.quantity }}</dd>
-          </div>
-          @if (b.seats.length) {
+        <div class="ticket-body stack">
+          <p>
+            {{ b.eventDate | when }}
+            @if (b.eventCity) {
+              <br />{{ b.eventCity }}
+            }
+          </p>
+          <dl>
             <div>
-              <dt>Seats</dt>
-              <dd>{{ b.seats.join(', ') }}</dd>
+              <dt>{{ b.categoryName ?? 'Ticket' }}</dt>
+              <dd class="num">{{ b.quantity }}</dd>
             </div>
-          }
-          <div class="total">
-            <dt>Total</dt>
-            <dd class="num">{{ b.totalAmount | mad }}</dd>
-          </div>
-        </dl>
+            @if (b.seats.length) {
+              <div>
+                <dt>Seats</dt>
+                <dd>{{ b.seats.join(', ') }}</dd>
+              </div>
+            }
+            <div class="total">
+              <dt>Total</dt>
+              <dd class="num">{{ b.totalAmount | mad }}</dd>
+            </div>
+          </dl>
+        </div>
       </aside>
     </div>
   } @else if (flow.view() === 'error') {

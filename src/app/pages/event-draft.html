@@ -1,0 +1,266 @@
+<div class="page">
+  <a class="back" routerLink="/organizer/events">← Mes événements</a>
+  <header class="heading">
+    <h1 tabindex="-1">{{ title() }}</h1>
+  </header>
+
+  @if (access.error()) {
+    <div class="form-card stack">
+      <p role="alert">Impossible de charger l’événement ou le compte organisateur.</p>
+      <button type="button" class="btn" (click)="access.reload()">Réessayer</button>
+    </div>
+  } @else if (access.hasValue()) {
+    @if (access.value().blocked; as reason) {
+      <div class="form-card stack">
+        <p role="status">{{ reason }}</p>
+        <a class="btn btn-quiet" routerLink="/organizer">Mon compte organisateur</a>
+      </div>
+    } @else {
+      <form class="editor" [formGroup]="form" (ngSubmit)="save()">
+        <fieldset class="editor-fields" [disabled]="saving()">
+          <section class="form-card stack" aria-labelledby="event-details">
+            <h2 id="event-details">Informations</h2>
+            <div class="field">
+              <label for="draft-title">Titre de l’événement</label>
+              <input id="draft-title" formControlName="title" maxlength="200" required />
+            </div>
+            <div class="field">
+              <label for="draft-description"
+                >Description <span class="muted">(facultatif)</span></label
+              >
+              <textarea
+                id="draft-description"
+                formControlName="description"
+                maxlength="4000"
+                rows="4"
+              ></textarea>
+            </div>
+            <div class="fields">
+              <div class="field">
+                <label for="draft-category">Type d’événement</label>
+                <select id="draft-category" formControlName="category">
+                  @for (category of categories; track category) {
+                    <option [value]="category">{{ categoryNames[category] }}</option>
+                  }
+                </select>
+              </div>
+              <div class="field">
+                <label for="draft-city">Ville</label>
+                <input id="draft-city" formControlName="city" maxlength="100" required />
+              </div>
+              <div class="field">
+                <label for="draft-venue">Lieu</label>
+                <input id="draft-venue" formControlName="venue" maxlength="200" required />
+              </div>
+            </div>
+          </section>
+
+          <section class="form-card stack" aria-labelledby="event-cover">
+            <h2 id="event-cover">Photo de couverture</h2>
+            <div class="field">
+              <label for="cover-file">Choisir une photo (facultatif)</label>
+              <input
+                #coverFile
+                id="cover-file"
+                type="file"
+                accept="image/jpeg,image/png"
+                aria-describedby="cover-help"
+                (change)="selectPhoto(coverFile)"
+              />
+              <p id="cover-help" class="muted small">
+                JPEG ou PNG · 5 Mo et 16 mégapixels maximum.
+              </p>
+            </div>
+            @if (photoError(); as message) {
+              <p class="errors" role="alert">{{ message }}</p>
+            }
+            @if (photoPreview(); as preview) {
+              <img
+                class="cover-preview"
+                [src]="preview"
+                alt="Aperçu de la photo de couverture"
+                (error)="invalidPreview()"
+              />
+              <button class="btn btn-quiet" type="button" (click)="resetPhoto(false)">
+                Annuler la sélection
+              </button>
+            } @else if (photoRemoved()) {
+              <button class="btn btn-quiet" type="button" (click)="resetPhoto(false)">
+                Conserver la photo actuelle
+              </button>
+            } @else if (savedPhotoUrl(); as url) {
+              <app-poster
+                class="cover-preview"
+                [eventId]="draftId() ?? 0"
+                [category]="form.controls.category.value"
+                [coverPhotoUrl]="url"
+                [authenticatedCover]="true"
+              />
+              <button class="btn btn-quiet" type="button" (click)="resetPhoto(true)">
+                Retirer la photo
+              </button>
+            }
+          </section>
+
+          <section class="form-card stack" aria-labelledby="draft-sales">
+            <h2 id="draft-sales">Dates et ventes</h2>
+            <div class="fields two">
+              <div class="field">
+                <label for="draft-event-date">Date et heure de l’événement</label>
+                <input
+                  id="draft-event-date"
+                  type="datetime-local"
+                  formControlName="eventDate"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="draft-open-date">Ouverture des ventes</label>
+                <input
+                  id="draft-open-date"
+                  type="datetime-local"
+                  formControlName="salesOpenAt"
+                  aria-describedby="sales-help"
+                  required
+                />
+              </div>
+            </div>
+            <p class="muted small" id="sales-help">
+              Saisissez les heures locales. Les ventes doivent ouvrir au moins une heure avant
+              l’événement.
+            </p>
+            <label class="row flash-option"
+              ><input type="checkbox" formControlName="flashSale" /> Activer la vente flash</label
+            >
+          </section>
+
+          <section class="form-card stack" aria-labelledby="draft-tickets">
+            <h2 id="draft-tickets">Catégories de billets</h2>
+            <p class="muted">
+              Nombre total de places <strong>{{ totalSeats() }}</strong>
+            </p>
+            <p class="muted small">
+              Indiquez le nombre de places à vendre par tarif, puis choisissez le mode de placement.
+            </p>
+            <div class="stack" formArrayName="ticketCategories">
+              @for (
+                tier of form.controls.ticketCategories.controls;
+                track tier;
+                let index = $index
+              ) {
+                <fieldset class="tier" [formGroupName]="index">
+                  <legend>Tarif {{ index + 1 }}</legend>
+                  <div class="fields">
+                    <div class="field">
+                      <label [for]="'tier-name-' + index">Nom du tarif</label>
+                      <input
+                        [id]="'tier-name-' + index"
+                        formControlName="name"
+                        maxlength="100"
+                        required
+                      />
+                    </div>
+                    <div class="field">
+                      <label [for]="'tier-code-' + index">Code</label>
+                      <input
+                        [id]="'tier-code-' + index"
+                        formControlName="code"
+                        maxlength="64"
+                        placeholder="VIP"
+                        required
+                      />
+                    </div>
+                    <div class="field">
+                      <label [for]="'tier-price-' + index">Prix en MAD</label>
+                      <input
+                        [id]="'tier-price-' + index"
+                        type="number"
+                        formControlName="price"
+                        min="0.01"
+                        step="0.01"
+                        required
+                      />
+                    </div>
+                    <div class="field">
+                      <label [for]="'tier-capacity-' + index">Nombre de places</label>
+                      <input
+                        [id]="'tier-capacity-' + index"
+                        type="number"
+                        formControlName="capacity"
+                        min="1"
+                        max="100000"
+                        step="1"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <label class="row flash-option seat-input">
+                    <input
+                      [id]="'tier-numbered-' + index"
+                      type="checkbox"
+                      formControlName="numbered"
+                    />
+                    Numéroter automatiquement les places
+                  </label>
+                  @if (tier.controls.numbered.value) {
+                    <p class="muted small">
+                      @if (tier.controls.existingSeats.value.length) {
+                        Les numéros des places conservées restent les mêmes. Les nouvelles places
+                        reçoivent un numéro automatiquement.
+                      } @else {
+                        Les numéros utilisent le code du tarif, par exemple
+                        {{ tier.controls.code.value || 'VIP' }}-1,
+                        {{ tier.controls.code.value || 'VIP' }}-2…
+                      }
+                    </p>
+                  } @else {
+                    <p class="muted small">Placement libre.</p>
+                  }
+                  @if (form.controls.ticketCategories.length > 1) {
+                    <button
+                      class="btn btn-quiet"
+                      type="button"
+                      (click)="removeTier(index)"
+                      [attr.aria-label]="'Retirer le tarif ' + (index + 1)"
+                    >
+                      Retirer
+                    </button>
+                  }
+                </fieldset>
+              }
+            </div>
+            <p class="muted small">
+              Chaque tarif doit avoir un code unique. Utilisez des lettres, des chiffres, des tirets
+              ou des tirets bas.
+            </p>
+            <button
+              class="btn btn-quiet add"
+              type="button"
+              (click)="addTier()"
+              [disabled]="form.controls.ticketCategories.length >= 20"
+            >
+              Ajouter un tarif
+            </button>
+          </section>
+        </fieldset>
+
+        @if (errors().length) {
+          <ul class="errors" role="alert">
+            @for (message of errors(); track $index) {
+              <li>{{ message }}</li>
+            }
+          </ul>
+        }
+
+        <div class="row editor-actions">
+          <button class="btn" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Enregistrement…' : 'Enregistrer le brouillon' }}
+          </button>
+          <a class="btn btn-quiet" routerLink="/organizer/events">Retour à la liste</a>
+        </div>
+      </form>
+    }
+  } @else {
+    <p role="status" class="muted">Chargement du formulaire…</p>
+  }
+</div>

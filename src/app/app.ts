@@ -54,6 +54,13 @@ export class App {
     await this.auth[form](path);
   }
 
+  protected searchEvents(event: Event): void {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    const query = String(new FormData(form).get('q') ?? '').trim();
+    void this.router.navigate(['/'], { queryParams: query ? { q: query } : {} });
+  }
+
   protected skip(event: Event, main: HTMLElement): void {
     event.preventDefault();
     main.focus();

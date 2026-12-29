@@ -3,7 +3,6 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { EventsApi } from '../core/api';
-import { serverInstant } from '../core/hold-clock';
 import { DiscoveryService } from '../core/discovery';
 import {
   CATEGORY_LABELS,
@@ -11,11 +10,9 @@ import {
   EventCategory,
   EventFilter,
   EventPage,
-  EventSummary,
 } from '../core/models';
 import { describeError } from '../core/problem';
 import { Message, MockTag } from '../ui/bits';
-import { Countdown } from '../ui/countdown';
 import { EventCard, SaleBadge } from '../ui/event-card';
 import { MadPipe, WhenPipe } from '../ui/format';
 import { Icon } from '../ui/icon';
@@ -23,18 +20,7 @@ import { Poster } from '../ui/poster';
 
 @Component({
   selector: 'app-home-page',
-  imports: [
-    Countdown,
-    EventCard,
-    Icon,
-    MadPipe,
-    Message,
-    MockTag,
-    Poster,
-    RouterLink,
-    SaleBadge,
-    WhenPipe,
-  ],
+  imports: [EventCard, Icon, MadPipe, Message, MockTag, Poster, RouterLink, SaleBadge, WhenPipe],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
@@ -57,7 +43,6 @@ export class HomePage {
     code,
     label: CATEGORY_LABELS[code],
   }));
-  protected readonly day = 86_400_000;
   protected readonly dateError = signal(false);
 
   private readonly filter = computed<EventFilter & { q?: string }>(() => ({
@@ -75,11 +60,8 @@ export class HomePage {
   );
 
   protected readonly featured = rxResource({ stream: () => this.discovery.featured() });
-  protected readonly lead = computed(() =>
-    this.featured.hasValue() ? this.featured.value().at(0) : undefined,
-  );
-  protected readonly others = computed(() =>
-    this.featured.hasValue() ? this.featured.value().slice(1) : [],
+  protected readonly heroEvents = computed(() =>
+    this.featured.hasValue() ? this.featured.value() : [],
   );
 
   protected readonly results = rxResource({
@@ -98,9 +80,13 @@ export class HomePage {
   });
   protected readonly problem = computed(() => describeError(this.results.error()));
 
-  protected opensAt(event: EventSummary): number | null {
-    const at = serverInstant(event.salesOpenAt);
-    return event.status === 'PUBLIE' && at > Date.now() ? at : null;
+  protected stepHero(viewport: HTMLElement, direction: number): void {
+    const slides = Array.from(viewport.children) as HTMLElement[];
+    const current = slides.findIndex(
+      (slide) => slide.offsetTop + slide.offsetHeight / 2 > viewport.scrollTop,
+    );
+    const next = (Math.max(0, current) + direction + slides.length) % slides.length;
+    viewport.scrollTo({ top: slides[next].offsetTop });
   }
 
   protected apply(submit: Event): void {

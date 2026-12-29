@@ -34,12 +34,6 @@
         <#else>
             <span class="wordmark"><@wordmark/></span>
         </#if>
-        <p>Your tickets, your place in the queue and your bookings, in one account.</p>
-        <svg class="art" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-            <circle class="a" cx="260" cy="300" r="250"/><circle class="b" cx="260" cy="300" r="200"/>
-            <circle class="a" cx="260" cy="300" r="150"/><circle class="b" cx="260" cy="300" r="100"/>
-            <circle class="a" cx="260" cy="300" r="50"/>
-        </svg>
     </header>
     <main>
         <div class="card">

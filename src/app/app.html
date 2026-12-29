@@ -7,52 +7,82 @@
 <header>
   <div class="bar">
     <a class="home" routerLink="/" aria-label="FlashTix, all events"><app-wordmark /></a>
-    <nav aria-label="Main">
-      <a
-        class="events"
-        routerLink="/"
-        routerLinkActive="on"
-        ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="{
-          paths: 'exact',
-          queryParams: 'ignored',
-          fragment: 'ignored',
-          matrixParams: 'ignored',
-        }"
-        >Events</a
-      >
-      <a routerLink="/bookings" routerLinkActive="on" ariaCurrentWhenActive="page"
-        ><span class="my">My bookings</span><span class="short">Bookings</span></a
-      >
-    </nav>
-    <button
-      class="icon"
-      type="button"
-      [attr.aria-label]="theme.name() === 'dark' ? 'Use light mode' : 'Use dark mode'"
-      (click)="theme.toggle()"
+    <form
+      class="quick-search"
+      role="search"
+      aria-label="Quick event search"
+      (submit)="searchEvents($event)"
     >
-      <app-icon [name]="theme.name() === 'dark' ? 'sun' : 'moon'" />
-    </button>
-    @if (auth.signedIn()) {
-      <span class="who"><app-icon name="user" />{{ auth.userName() }}</span>
-      <button class="account" type="button" (click)="auth.logout()">Sign out</button>
-    } @else {
-      <button class="account" type="button" (click)="enter('login')">Sign in</button>
-      <button class="account sign-up" type="button" (click)="enter('register')">Sign up</button>
-    }
+      <label class="sr-only" for="quick-event">Search for an event</label>
+      <input id="quick-event" type="search" name="q" placeholder="Search events" maxlength="200" />
+      <button type="submit" aria-label="Search events"><app-icon name="search" /></button>
+    </form>
+    <div class="header-links">
+      <nav aria-label="Main">
+        <a
+          class="events"
+          routerLink="/"
+          routerLinkActive="on"
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{
+            paths: 'exact',
+            queryParams: 'ignored',
+            fragment: 'ignored',
+            matrixParams: 'ignored',
+          }"
+          >Events</a
+        >
+        @if (auth.signedIn() && (auth.isOrganizer() || auth.organizerPending())) {
+          <a routerLink="/organizer" routerLinkActive="on" ariaCurrentWhenActive="page"
+            >Organisateur</a
+          >
+        }
+        @if (
+          !auth.organizerPending() && (!auth.signedIn() || !auth.isOrganizer() || auth.isClient())
+        ) {
+          <a routerLink="/bookings" routerLinkActive="on" ariaCurrentWhenActive="page"
+            ><span class="my">My bookings</span><span class="short">Bookings</span></a
+          >
+        }
+      </nav>
+      <div class="account-actions">
+        <button
+          class="icon"
+          type="button"
+          [attr.aria-label]="theme.name() === 'dark' ? 'Use light mode' : 'Use dark mode'"
+          (click)="theme.toggle()"
+        >
+          <app-icon [name]="theme.name() === 'dark' ? 'sun' : 'moon'" />
+        </button>
+        @if (auth.signedIn()) {
+          <details
+            class="profile"
+            #profile
+            (keydown.escape)="profile.open = false; profileButton.focus()"
+          >
+            <summary
+              class="account"
+              #profileButton
+              [attr.aria-label]="'Account: ' + auth.userName()"
+            >
+              <app-icon name="user" /><span>{{ auth.userName() }}</span>
+            </summary>
+            <div class="profile-panel">
+              <strong>{{ auth.userName() }}</strong>
+              <button class="account" type="button" (click)="profile.open = false; auth.logout()">
+                Sign out
+              </button>
+            </div>
+          </details>
+        } @else {
+          <button class="account" type="button" (click)="enter('login')">Sign in</button>
+          <button class="account sign-up" type="button" (click)="enter('register')">Sign up</button>
+        }
+      </div>
+    </div>
   </div>
 </header>
 
 <main id="main" #main tabindex="-1">
   <router-outlet />
 </main>
-
-<footer>
-  <div class="bar">
-    <p>FlashTix prototype. Payments are tests: no money moves.</p>
-    <span class="links">
-      <a routerLink="/photo-credits">Photo credits</a>
-      <a routerLink="/style-guide">Style guide</a>
-    </span>
-  </div>
-</footer>

@@ -103,26 +103,30 @@
   --fuse-fill: var(--action);
 }
 
-/* ---- Semantic: dark. Lemon takes over as the action colour. ---- */
+/* ---- Semantic: dark ---- */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: var(--night-950);
-  --bg-sunken: var(--night-900);
-  --bg-raised: var(--night-800);
-  --text: var(--blue-50);
-  --text-muted: var(--slate-300);
-  --line: var(--night-700);
-  --line-strong: var(--slate-500);
-  --link: var(--blue-300);
-  --action: var(--lemon-400);
-  --action-hover: var(--lemon-300);
-  --on-action: var(--night-950);
-  --focus: var(--lemon-400);
-  --stage: var(--blue-700);
-  --stage-deep: var(--night-800);
+  --bg: #0c1425;
+  --bg-sunken: #121d33;
+  --bg-raised: #17243c;
+  --text: #fff7e7;
+  --text-muted: #c5ccda;
+  --line: #344362;
+  --line-strong: #7786a2;
+  --link: #f4cf83;
+  --action: #eec375;
+  --action-hover: #ffe0a0;
+  --on-action: #172036;
+  --focus: #f4cf83;
+  --stage: #1d3458;
+  --stage-deep: #0b1428;
+  --on-stage: #fff7e7;
+  --on-stage-muted: #e0cda6;
+  --flash: #f4cf83;
+  --on-flash: #172036;
   --danger: var(--coral-300);
   --danger-bg: var(--coral-900);
   --success: var(--mint-300);
   --success-bg: var(--mint-900);
-  --neutral-bg: var(--night-700);
+  --neutral-bg: #24334f;
 }

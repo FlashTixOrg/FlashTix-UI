@@ -4,14 +4,22 @@
     <a class="back" routerLink="/"><app-icon name="left" />All events</a>
     <div class="top">
       <div>
-        <app-poster [category]="e.category" [eventId]="e.id" [city]="e.city" />
-        @if (photo(); as p) {
+        <app-poster
+          [category]="e.category"
+          [eventId]="e.id"
+          [city]="e.city"
+          [coverPhotoUrl]="e.coverPhotoUrl"
+          [authenticatedCover]="
+            e.status !== 'PUBLIE' && e.status !== 'VENTES_OUVERTES' && e.status !== 'COMPLET'
+          "
+        />
+        @if (!e.coverPhotoUrl && photo(); as p) {
           <p class="credit small muted">
             Photo of the place or tradition, not of this event:
             <a [href]="p.source" target="_blank" rel="noopener">{{ p.author }}</a>,
             <a [href]="p.licenceUrl" target="_blank" rel="noopener">{{ p.licence }}</a>, cropped
             <app-mock
-              why="The backend has no event image. The app picks one by city and category."
+              why="The event has no cover photo. This illustration is chosen by city and category."
             />
           </p>
         }
@@ -81,7 +89,12 @@
               />
               <span class="tier-name">{{ t.name }}</span>
               <strong class="num">{{ t.price | mad }}</strong>
-              <span class="tier-stock small num">{{ stock(t) }}</span>
+              <span class="tier-stock small num"
+                >{{ stock(t) }}
+                @if (t.seats?.length) {
+                  · Numbered seats
+                }
+              </span>
               <app-fuse [left]="share(t)" />
             </label>
           }

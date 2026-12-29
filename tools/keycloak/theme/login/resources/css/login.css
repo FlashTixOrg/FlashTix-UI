@@ -25,10 +25,27 @@ a { color: var(--link); text-underline-offset: 0.2em; }
   position: relative;
   overflow: hidden;
   padding: var(--space-4) var(--gutter);
-  background: var(--stage);
-  color: var(--on-stage);
+  background: linear-gradient(150deg, rgb(64 8 36 / 82%), rgb(94 13 43 / 35%)),
+    #51112d url('../img/concert.webp') center / cover;
+  color: #fff7e7;
 }
-.stage p, .art { display: none; }
+[data-theme='dark'] .stage {
+  background: linear-gradient(150deg, rgb(9 17 37 / 90%), rgb(18 39 71 / 32%)),
+    #121d33 url('../img/concert.webp') center / cover;
+}
+:root:not([data-theme='dark']) {
+  --bg: #f7f2ec;
+  --bg-raised: #fffaf1;
+  --text: #432133;
+  --text-muted: #725666;
+  --line: #e8d5da;
+  --line-strong: #9d7e8b;
+  --link: #810b38;
+  --focus: #810b38;
+  --action: #810b38;
+  --action-hover: #660b31;
+  --on-action: #fffaf1;
+}
 .stage :focus-visible { outline-color: var(--lemon-400); }
 .wordmark {
   position: relative;
@@ -43,8 +60,8 @@ a { color: var(--link); text-underline-offset: 0.2em; }
   text-decoration: none;
 }
 .wordmark svg { height: 1.1em; margin-right: 0.35em; }
-.stub { fill: var(--lemon-400); }
-.f { fill: var(--blue-600); }
+.stub { fill: #f4cf83; }
+.f { fill: #172036; }
 .wide { font-stretch: var(--width-wide); }
 .narrow { font-stretch: var(--width-narrow); }
 
@@ -68,7 +85,7 @@ h1 {
   min-height: var(--control-height);
   padding: 0 var(--space-3);
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-control);
+  border-radius: 0.875rem;
   background: var(--bg-raised);
   color: inherit;
   font: inherit;
@@ -112,7 +129,7 @@ h1 {
   min-height: var(--control-height);
   padding: 0 var(--space-5);
   border: 2px solid var(--action);
-  border-radius: var(--radius-control);
+  border-radius: 99px;
   background: var(--action);
   color: var(--on-action);
   font: inherit;
@@ -130,19 +147,6 @@ h1 {
 }
 @media (min-width: 60rem) {
   body { grid-template: 1fr / 5fr 7fr; }
-  .stage { display: grid; align-content: start; gap: var(--space-6); padding: var(--space-6) var(--space-7); }
-  .stage p {
-    position: relative;
-    display: block;
-    max-width: 18ch;
-    font-size: var(--text-xl);
-    font-weight: 750;
-    line-height: 1.15;
-    letter-spacing: -0.01em;
-    text-wrap: balance;
-  }
-  .art { position: absolute; inset: auto 0 0; display: block; width: 100%; height: 52%; }
-  .art .a { fill: var(--lemon-400); }
-  .art .b { fill: var(--stage); }
+  .stage { padding: var(--space-6) var(--space-7); }
   main { display: grid; align-items: center; }
 }

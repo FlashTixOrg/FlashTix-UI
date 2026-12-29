@@ -1,0 +1,138 @@
+@use './client-theme';
+
+.heading {
+  display: grid;
+  gap: var(--space-2);
+  padding: clamp(1.25rem, 5vw, 3rem);
+  border-radius: var(--radius-panel);
+  background: linear-gradient(135deg, var(--stage), var(--stage-deep));
+  color: var(--on-stage);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  margin-block: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line);
+
+  a {
+    padding: var(--space-2) 0;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font-weight: 650;
+    text-decoration: none;
+
+    &:is(.active, :hover, :focus-visible) {
+      border-color: var(--action);
+      color: var(--link);
+    }
+  }
+}
+
+.account-card,
+.event-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--bg-raised);
+}
+
+.account-card {
+  max-width: 41rem;
+  padding: clamp(1rem, 4vw, 2rem);
+}
+
+.account-card :is(.badge, .btn) {
+  justify-self: start;
+}
+
+.field input,
+.btn {
+  border-radius: 0.75rem;
+}
+
+.badge {
+  padding: 0.25rem 0.65rem;
+  border-radius: 99px;
+  background: var(--bg-sunken);
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.approved {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.rejected,
+.feedback {
+  color: var(--danger);
+}
+
+.event-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: var(--space-5);
+}
+
+.event-card {
+  overflow: hidden;
+}
+
+.event-card app-poster {
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+}
+
+.event-body {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+
+h2 {
+  font-family: var(--client-title);
+}
+
+details {
+  margin-top: var(--space-2);
+  border-top: 1px dashed var(--line);
+  padding-top: var(--space-2);
+}
+
+summary {
+  color: var(--link);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.tiers {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+
+  li {
+    display: grid;
+  }
+}
+
+.actions {
+  display: flex;
+  justify-content: end;
+  margin-bottom: var(--space-4);
+}
+
+.confirm {
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--bg-sunken);
+}
+
+.draft-actions {
+  gap: var(--space-2);
+}
+
+.draft-actions .btn,
+.confirm .btn {
+  padding-inline: var(--space-3);
+}

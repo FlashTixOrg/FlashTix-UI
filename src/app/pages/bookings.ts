@@ -7,18 +7,23 @@ import { Booking } from '../core/models';
 import { describeError } from '../core/problem';
 import { BookingStatusBadge, Message } from '../ui/bits';
 import { formatLeft, MadPipe, WhenPipe } from '../ui/format';
+import { Icon } from '../ui/icon';
 
 @Component({
   selector: 'app-bookings-page',
-  imports: [BookingStatusBadge, MadPipe, Message, RouterLink, WhenPipe],
+  imports: [BookingStatusBadge, Icon, MadPipe, Message, RouterLink, WhenPipe],
   template: `
     <div class="page">
-      <h1 tabindex="-1">My bookings</h1>
+      <header class="booking-heading">
+        <h1 tabindex="-1">My bookings</h1>
+        <a class="btn" routerLink="/">Browse events <app-icon name="right" /></a>
+      </header>
       @if (list.hasValue()) {
         @if (list.value().length) {
           <ul>
             @for (b of list.value(); track b.id) {
-              <li>
+              <li class="reservation">
+                <span class="stamp"><app-icon name="ticket" /></span>
                 <div class="what">
                   <h2>
                     <a [routerLink]="['/bookings', b.id]">{{ b.eventTitle }}</a>
@@ -49,9 +54,7 @@ import { formatLeft, MadPipe, WhenPipe } from '../ui/format';
             heading="No bookings yet"
             body="Tickets you reserve show up here, with their payment status."
             icon="ticket"
-          >
-            <a class="btn" routerLink="/">Browse events</a>
-          </app-message>
+          />
         }
       } @else if (list.error()) {
         <app-message heading="Your bookings did not load" [body]="problem()" [error]="true">
@@ -67,52 +70,7 @@ import { formatLeft, MadPipe, WhenPipe } from '../ui/format';
       }
     </div>
   `,
-  styles: `
-    ul {
-      margin-top: var(--space-5);
-    }
-    li {
-      display: grid;
-      gap: var(--space-3);
-      padding-block: var(--space-5);
-      border-top: 1px solid var(--line);
-    }
-    h2 {
-      font-size: var(--text-md);
-      margin-bottom: var(--space-1);
-    }
-    h2 a {
-      color: inherit;
-      text-underline-offset: 0.2em;
-    }
-    .state {
-      display: grid;
-      gap: var(--space-1);
-      justify-items: start;
-      align-content: start;
-    }
-    .end {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-4);
-    }
-    .line {
-      grid-column: 1 / -1;
-      height: 5rem;
-    }
-    @media (min-width: 56rem) {
-      li {
-        grid-template-columns: minmax(0, 1fr) 15rem 17rem;
-        align-items: center;
-      }
-      .end {
-        flex-direction: row-reverse;
-        justify-content: flex-start;
-      }
-    }
-  `,
+  styleUrl: './bookings.scss',
 })
 export class BookingsPage {
   private readonly api = inject(BookingsApi);

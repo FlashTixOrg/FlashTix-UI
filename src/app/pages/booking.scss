@@ -1,3 +1,5 @@
+@use './client-theme';
+
 .layout {
   display: grid;
   gap: var(--space-6);
@@ -27,7 +29,8 @@
   display: grid;
   gap: var(--space-3);
   padding: var(--space-5);
-  border: 2px dashed var(--line-strong);
+  border: 1px solid var(--line);
+  background: var(--bg-raised);
   border-radius: var(--radius-panel);
 }
 
@@ -70,9 +73,61 @@ dl {
   font-weight: 750;
 }
 
-.position {
-  display: block;
-  font-size: var(--text-timer);
-  font-weight: 800;
-  line-height: 1;
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  font-weight: 650;
+}
+
+.ticket {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--bg-raised);
+}
+
+.ticket-head {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  background: linear-gradient(135deg, var(--stage), var(--stage-deep));
+  color: var(--on-stage);
+
+  h2 {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+  }
+
+  h3 {
+    font: 700 var(--text-lg) / var(--leading-tight) var(--client-title);
+  }
+}
+
+.ticket-body {
+  position: relative;
+  padding: var(--space-5);
+  border-top: 1px dashed var(--line-strong);
+
+  &::before,
+  &::after {
+    position: absolute;
+    top: -0.45rem;
+    width: 0.85rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--bg);
+    content: '';
+  }
+
+  &::before {
+    left: -0.45rem;
+  }
+
+  &::after {
+    right: -0.45rem;
+  }
 }

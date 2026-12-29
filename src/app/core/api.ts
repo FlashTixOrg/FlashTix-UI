@@ -75,6 +75,12 @@ export class BookingsApi {
       .pipe(map((r) => withDeadline(r.body!, r)));
   }
 
+  ticketQr(id: number, number: number): Observable<ArrayBuffer> {
+    return this.http.get(`${API}/bookings/${id}/tickets/${number}/qr`, {
+      responseType: 'arraybuffer',
+    });
+  }
+
   cancel(id: number): Observable<Booking> {
     return this.http
       .post<BookingResponse>(`${API}/bookings/${id}/cancel`, null, { observe: 'response' })

@@ -1,0 +1,111 @@
+@use './client-theme';
+
+.page {
+  max-width: 66rem;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: var(--space-3);
+  font-weight: 650;
+}
+
+.heading {
+  margin-bottom: var(--space-5);
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  border-radius: var(--radius-panel);
+  background: linear-gradient(135deg, var(--stage), var(--stage-deep));
+  color: var(--on-stage);
+}
+
+.editor,
+.editor-fields,
+.fields {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.tier .fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+
+.form-card {
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--bg-raised);
+}
+
+h2 {
+  font-family: var(--client-title);
+}
+
+textarea {
+  width: 100%;
+  padding: var(--space-3);
+  resize: vertical;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--bg-raised);
+  color: inherit;
+  font: inherit;
+}
+
+.field :is(input, select, textarea).ng-invalid.ng-touched {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 1px var(--danger);
+}
+
+.flash-option input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--action);
+}
+
+.tier {
+  padding: var(--space-3);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-control);
+
+  legend {
+    padding-inline: var(--space-2);
+    font-weight: 700;
+  }
+
+  button {
+    margin-top: var(--space-3);
+  }
+}
+
+.add,
+.form-card > .btn {
+  justify-self: start;
+}
+
+.errors {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.cover-preview {
+  display: block;
+  width: min(100%, 28rem);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.editor-actions {
+  justify-content: space-between;
+}
+
+.seat-input {
+  margin-top: var(--space-3);
+}

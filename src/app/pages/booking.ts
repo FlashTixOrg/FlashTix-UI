@@ -11,7 +11,9 @@ import {
   untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { HOLD_MS } from '../core/models';
+import { catchError, firstValueFrom, of, timeout } from 'rxjs';
+import { BookingsApi, EventsApi } from '../core/api';
+import { Booking, HOLD_MS } from '../core/models';
 import { BookingStatusBadge, Message } from '../ui/bits';
 import { Countdown } from '../ui/countdown';
 import { MadPipe, WhenPipe } from '../ui/format';
@@ -28,7 +30,17 @@ import { HoldFlow } from './hold-flow';
   styleUrl: './booking.scss',
 })
 export class BookingPage {
+  private readonly bookingsApi = inject(BookingsApi);
+  private readonly eventsApi = inject(EventsApi);
   protected readonly flow = inject(HoldFlow);
+  protected readonly downloading = signal<number | null>(null);
+  protected readonly downloadError = signal('');
+  protected readonly ticketNumbers = computed(() => {
+    const booking = this.flow.booking();
+    return booking?.status === 'CONFIRMED'
+      ? Array.from({ length: booking.quantity }, (_, index) => index + 1)
+      : [];
+  });
   protected readonly holdSpan = HOLD_MS;
 
   readonly id = input.required({ transform: numberAttribute });
@@ -71,6 +83,33 @@ export class BookingPage {
       const id = this.id();
       untracked(() => void this.flow.open(id));
     });
+  }
+
+  protected async downloadTicket(booking: Booking, number: number): Promise<void> {
+    if (this.downloading() !== null || booking.status !== 'CONFIRMED') {
+      return;
+    }
+    this.downloadError.set('');
+    this.downloading.set(number);
+    try {
+      const [pdf, qr, event] = await Promise.all([
+        import('../core/ticket-pdf'),
+        firstValueFrom(this.bookingsApi.ticketQr(booking.id, number).pipe(timeout(10_000))),
+        firstValueFrom(
+          this.eventsApi.find(booking.eventId).pipe(
+            timeout(4000),
+            catchError(() => of(undefined)),
+          ),
+        ),
+      ]);
+      if (this.flow.booking()?.id === booking.id && this.flow.booking()?.status === 'CONFIRMED') {
+        pdf.downloadTicketPdf(booking, number, qr, event);
+      }
+    } catch {
+      this.downloadError.set('The ticket PDF is temporarily unavailable. Try again or use the QR code from your email.');
+    } finally {
+      this.downloading.set(null);
+    }
   }
 
   protected askCancel(asking: boolean): void {

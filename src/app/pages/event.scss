@@ -1,3 +1,5 @@
+@use './client-theme';
+
 .back {
   display: inline-flex;
   align-items: center;
@@ -10,11 +12,19 @@
   display: grid;
   gap: var(--space-5);
   margin-block: var(--space-3) var(--space-6);
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--bg-raised);
+
+  app-poster {
+    border-radius: var(--radius-panel);
+  }
 
   @media (min-width: 56rem) {
     grid-template-columns: 5fr 7fr;
     gap: var(--space-7);
-    align-items: end;
+    align-items: center;
   }
 
   @media (max-width: 55.99rem) {
@@ -83,6 +93,12 @@
 .buy {
   display: grid;
   gap: var(--space-4);
+  border: 1px solid var(--line);
+  background: var(--bg-raised);
+
+  h2 {
+    font-family: var(--client-title);
+  }
 }
 
 fieldset {
@@ -110,6 +126,7 @@ fieldset {
 
   &:has(input:checked) {
     border-color: var(--action);
+    background: var(--bg-sunken);
   }
 
   &:has(input:focus-visible) {

@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   numberAttribute,
   signal,
   untracked,
@@ -24,13 +25,14 @@ import { keepFocusOn } from '../ui/keep-focus';
 import { Steps } from '../ui/steps';
 
 const QUEUE_POLL_MS = 3_000;
+const SEATS_PER_PAGE = 12;
 
 /** Step 1: wait for a turn when it is a flash sale, then reserve. Paying happens on the booking page. */
 @Component({
   selector: 'app-checkout-page',
   imports: [Icon, MadPipe, Message, RouterLink, Steps, WhenPipe],
   templateUrl: './checkout.html',
-  styleUrl: './booking.scss',
+  styleUrls: ['./booking.scss', './checkout.scss'],
 })
 export class CheckoutPage {
   private readonly events = inject(EventsApi);
@@ -57,6 +59,54 @@ export class CheckoutPage {
     const tiers = this.event.hasValue() ? this.event.value().ticketCategories : [];
     return tiers.length === 1 ? tiers[0] : tiers.find((t) => t.code === this.tier());
   });
+
+  protected readonly seatOptions = computed(() => this.chosen()?.seats ?? []);
+  protected readonly seats = linkedSignal({
+    source: () => [this.eventId(), this.chosen()?.code, this.quantity()] as const,
+    computation: (): string[] => [],
+  });
+  protected readonly seatSearch = linkedSignal({
+    source: this.seatOptions,
+    computation: () => '',
+  });
+  protected readonly matchingSeats = computed(() => {
+    const search = this.seatSearch().trim().toLowerCase();
+    return search
+      ? this.seatOptions().filter((seat) => seat.toLowerCase().includes(search))
+      : this.seatOptions();
+  });
+  protected readonly seatPage = linkedSignal({
+    source: this.matchingSeats,
+    computation: () => 0,
+  });
+  protected readonly seatPageCount = computed(() =>
+    Math.ceil(this.matchingSeats().length / SEATS_PER_PAGE),
+  );
+  protected readonly visibleSeats = computed(() => {
+    const start = this.seatPage() * SEATS_PER_PAGE;
+    return this.matchingSeats().slice(start, start + SEATS_PER_PAGE);
+  });
+  protected readonly seatsComplete = computed(
+    () =>
+      !this.seatOptions().length ||
+      (this.seats().length === this.quantity() &&
+        this.seats().every((seat) => this.seatOptions().includes(seat))),
+  );
+
+  protected toggleSeat(seat: string): void {
+    if (this.busy() || !this.seatOptions().includes(seat)) {
+      return;
+    }
+    this.seats.update((selected) => {
+      if (selected.includes(seat)) {
+        return selected.filter((value) => value !== seat);
+      }
+      if (this.quantity() === 1) {
+        return [seat];
+      }
+      return selected.length < this.quantity() ? [...selected, seat] : selected;
+    });
+  }
 
   protected readonly queue = signal<QueueStatus | null>(null);
   protected readonly queueLost = signal(false);
@@ -116,7 +166,7 @@ export class CheckoutPage {
 
   protected async reserve(): Promise<void> {
     const tier = this.chosen();
-    if (!tier || this.busy()) {
+    if (!tier || this.busy() || !this.seatsComplete()) {
       return;
     }
     this.busy.set(true);
@@ -127,7 +177,7 @@ export class CheckoutPage {
           eventId: this.eventId(),
           quantity: this.quantity(),
           category: tier.code,
-          seats: [],
+          seats: this.seatOptions().length ? this.seats() : [],
           entryToken: this.queue()?.entryToken,
         }),
       );

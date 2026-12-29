@@ -18,11 +18,20 @@ export class Auth {
 
   readonly status = this.state.asReadonly();
   readonly signedIn = computed(() => this.state() === 'signed-in');
-  readonly userName = computed(
-    () => text(this.claims()['name']) ?? text(this.claims()['preferred_username']) ?? 'Account',
-  );
+  readonly userName = computed(() => {
+    const claims = this.claims();
+    const name = [text(claims['given_name']), text(claims['family_name'])]
+      .filter(Boolean)
+      .join(' ');
+    return text(claims['name']) ?? (name || text(claims['preferred_username']) || 'Account');
+  });
   /** Same rule as the backend: realm roles and client roles, any case, with or without ROLE_. */
   readonly isClient = computed(() => rolesOf(this.claims()).includes('CLIENT'));
+  readonly isOrganizer = computed(() => rolesOf(this.claims()).includes('ORGANIZER'));
+
+  readonly organizerPending = computed(
+    () => this.claims()['flashtix_account_type'] === 'organizer' && !this.isOrganizer(),
+  );
 
   /** Resolves once the session check is over, whatever its result. */
   ready: Promise<void> = this.start();
@@ -116,7 +125,7 @@ function withTimeout<T>(work: Promise<T>): Promise<T> {
 }
 
 function text(value: unknown): string | undefined {
-  return typeof value === 'string' && value ? value : undefined;
+  return typeof value === 'string' ? value.trim() || undefined : undefined;
 }
 
 export function rolesOf(claims: Record<string, unknown>): string[] {
@@ -160,4 +169,31 @@ export const signedInGuard: CanActivateFn = async (_route, state) => {
   return (
     auth.signedIn() || router.createUrlTree(['/sign-in'], { queryParams: { next: state.url } })
   );
+};
+
+export const organizerGuard: CanActivateFn = async (_route, state) => {
+  const auth = inject(Auth);
+  const router = inject(Router);
+  await auth.ready;
+  if (!auth.signedIn()) {
+    return router.createUrlTree(['/sign-in'], { queryParams: { next: state.url } });
+  }
+  return (
+    auth.isOrganizer() ||
+    router.createUrlTree([auth.organizerPending() ? '/organizer/pending' : '/'])
+  );
+};
+
+export const organizerLandingGuard: CanActivateFn = async () => {
+  const auth = inject(Auth);
+  const router = inject(Router);
+  await auth.ready;
+  return !auth.organizerPending() || router.createUrlTree(['/organizer/pending']);
+};
+
+export const organizerPendingGuard: CanActivateFn = async () => {
+  const auth = inject(Auth);
+  const router = inject(Router);
+  await auth.ready;
+  return auth.organizerPending() || router.createUrlTree([auth.isOrganizer() ? '/organizer' : '/']);
 };

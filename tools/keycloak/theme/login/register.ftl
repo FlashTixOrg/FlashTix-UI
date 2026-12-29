@@ -5,6 +5,16 @@
         ${msg("registerTitle")}
     <#elseif section = "form">
         <form id="kc-register-form" action="${url.registrationAction}" method="post">
+            <#assign accountType = register.formData['user.attributes.flashtixAccountType']!'client'>
+            <div class="field">
+                <label for="account-type" class="label">Type de compte</label>
+                <select class="input" id="account-type" name="user.attributes.flashtixAccountType"
+                        aria-describedby="account-type-help" required>
+                    <option value="client"<#if accountType != 'organizer'> selected</#if>>Client</option>
+                    <option value="organizer"<#if accountType == 'organizer'> selected</#if>>Organisateur</option>
+                </select>
+                <p class="hint" id="account-type-help">L’accès organisateur nécessite une validation par un administrateur.</p>
+            </div>
             <div class="pair">
                 <@layout.field name="firstName" label=msg("firstName") value=(register.formData.firstName!'') autocomplete="given-name" autofocus=true/>
                 <@layout.field name="lastName" label=msg("lastName") value=(register.formData.lastName!'') autocomplete="family-name"/>

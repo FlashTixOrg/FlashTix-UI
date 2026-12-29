@@ -56,11 +56,100 @@
             Reserving holds your tickets for 5 minutes. You pay on the next step, and you can still
             cancel until then.
           </p>
-          <button class="btn" type="button" [disabled]="busy()" (click)="reserve()">
+          @if (seatOptions().length) {
+            <fieldset class="seat-picker stack">
+              <legend>Choose your seats</legend>
+              <p class="small" role="status">{{ seats().length }} of {{ quantity() }} selected</p>
+              @if (seats().length) {
+                <div class="selected-seats" role="group" aria-label="Selected seats">
+                  @for (seat of seats(); track seat) {
+                    <button
+                      class="seat-chip"
+                      type="button"
+                      [attr.aria-label]="'Remove seat ' + seat"
+                      [disabled]="busy()"
+                      (click)="toggleSeat(seat)"
+                    >
+                      {{ seat }} <span aria-hidden="true">×</span>
+                    </button>
+                  }
+                </div>
+              }
+              @if (seatOptions().length > visibleSeats().length || seatSearch()) {
+                <div class="field">
+                  <label for="seat-search">Find a seat</label>
+                  <input
+                    #search
+                    id="seat-search"
+                    type="search"
+                    placeholder="Enter a seat number or code"
+                    [value]="seatSearch()"
+                    [disabled]="busy()"
+                    (input)="seatSearch.set(search.value)"
+                  />
+                </div>
+              }
+              @if (visibleSeats().length) {
+                <div class="seat-grid" role="group" aria-label="Seat choices">
+                  @for (seat of visibleSeats(); track seat) {
+                    @let selected = seats().includes(seat);
+                    <button
+                      class="seat-option"
+                      type="button"
+                      [attr.aria-pressed]="selected"
+                      [disabled]="
+                        busy() || (quantity() > 1 && !selected && seats().length >= quantity())
+                      "
+                      (click)="toggleSeat(seat)"
+                    >
+                      {{ seat }}
+                      @if (selected) {
+                        <span aria-hidden="true">✓</span>
+                      }
+                    </button>
+                  }
+                </div>
+              } @else {
+                <p class="muted small" role="status">No seats match your search.</p>
+              }
+              @if (seatPageCount() > 1) {
+                <div class="seat-pages">
+                  <button
+                    class="btn btn-quiet"
+                    type="button"
+                    [disabled]="busy() || seatPage() === 0"
+                    (click)="seatPage.set(seatPage() - 1)"
+                  >
+                    Previous
+                  </button>
+                  <span class="small num" role="status">
+                    {{ seatPage() + 1 }} / {{ seatPageCount() }}
+                  </span>
+                  <button
+                    class="btn btn-quiet"
+                    type="button"
+                    [disabled]="busy() || seatPage() + 1 >= seatPageCount()"
+                    (click)="seatPage.set(seatPage() + 1)"
+                  >
+                    Next
+                  </button>
+                </div>
+              }
+              <p class="muted small">Seat availability is confirmed when you reserve.</p>
+            </fieldset>
+          }
+          <button
+            class="btn reserve-button"
+            type="button"
+            [disabled]="busy() || !seatsComplete()"
+            (click)="reserve()"
+          >
             {{
               busy()
                 ? 'Reserving'
-                : 'Reserve ' + quantity() + (quantity() === 1 ? ' ticket' : ' tickets')
+                : !seatsComplete()
+                  ? 'Select all seats to continue'
+                  : 'Reserve and continue to payment'
             }}
           </button>
         }
@@ -70,21 +159,25 @@
         <a [routerLink]="['/events', e.id]">Back to the event</a>
       </section>
 
-      <aside class="panel stack" aria-labelledby="summary-title">
-        <h2 id="summary-title">{{ e.title }}</h2>
-        <p>{{ e.eventDate | when }}<br />{{ e.venue }}, {{ e.city }}</p>
-        @if (chosen(); as t) {
-          <dl>
-            <div>
-              <dt>{{ t.name }}, {{ t.price | mad }} each</dt>
-              <dd class="num">{{ quantity() }}</dd>
-            </div>
-            <div class="total">
-              <dt>Total</dt>
-              <dd class="num">{{ t.price * quantity() | mad }}</dd>
-            </div>
-          </dl>
-        }
+      <aside class="ticket" aria-labelledby="summary-title">
+        <div class="ticket-head">
+          <h3 id="summary-title">{{ e.title }}</h3>
+          <p>{{ e.eventDate | when }}<br />{{ e.venue }}, {{ e.city }}</p>
+        </div>
+        <div class="ticket-body stack">
+          @if (chosen(); as t) {
+            <dl>
+              <div>
+                <dt>{{ t.name }}, {{ t.price | mad }} each</dt>
+                <dd class="num">{{ quantity() }}</dd>
+              </div>
+              <div class="total">
+                <dt>Total</dt>
+                <dd class="num">{{ t.price * quantity() | mad }}</dd>
+              </div>
+            </dl>
+          }
+        </div>
       </aside>
     </div>
   } @else if (event.error()) {

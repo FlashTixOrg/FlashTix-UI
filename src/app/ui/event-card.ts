@@ -49,6 +49,10 @@ export function saleBadge(
       font-size: var(--text-sm);
       font-weight: 650;
     }
+    :host(.plain) {
+      background: var(--available-bg, var(--bg-raised));
+      color: var(--available-text, var(--text));
+    }
     :host(.flash) {
       background: var(--flash);
       color: var(--on-flash);
@@ -71,56 +75,99 @@ export class SaleBadge {
   imports: [RouterLink, Poster, SaleBadge, MadPipe, WhenPipe],
   template: `
     <div class="art">
-      <app-poster [category]="event().category" [eventId]="event().id" [city]="event().city" />
+      <app-poster
+        [category]="event().category"
+        [eventId]="event().id"
+        [coverPhotoUrl]="event().coverPhotoUrl"
+        [city]="event().city"
+      />
       <app-sale-badge [event]="event()" />
     </div>
-    <h3>
-      <a [routerLink]="['/events', event().id]">{{ event().title }}</a>
-    </h3>
-    <p class="small">{{ event().eventDate | when }}</p>
-    <p class="small muted">{{ event().venue }}, {{ event().city }}</p>
-    <p class="price">
-      From <strong class="num">{{ event().minPrice | mad }}</strong>
-    </p>
+    <div class="details">
+      <p class="small muted">{{ event().eventDate | when }}</p>
+      <h3>{{ event().title }}</h3>
+      <p class="small muted">{{ event().venue }}, {{ event().city }}</p>
+      <div class="booking">
+        <p class="price">
+          From <strong class="num">{{ event().minPrice | mad }}</strong>
+        </p>
+        <a
+          class="btn"
+          [routerLink]="['/events', event().id]"
+          [attr.aria-label]="'See tickets for ' + event().title"
+        >
+          See tickets
+        </a>
+      </div>
+    </div>
   `,
   styles: `
     :host {
-      position: relative;
-      display: grid;
-      gap: var(--space-1);
-      align-content: start;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-panel);
+      background: var(--bg-raised);
     }
     .art {
       position: relative;
-      margin-bottom: var(--space-2);
+      overflow: hidden;
+      border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    }
+    app-poster {
+      aspect-ratio: 16 / 9;
+      border-radius: 0;
     }
     app-sale-badge {
       position: absolute;
       left: var(--space-3);
       bottom: var(--space-3);
-      outline: 3px solid var(--bg);
     }
-    a {
-      color: inherit;
-      text-decoration: none;
+    .details {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: var(--space-2);
+      padding: var(--space-4);
     }
-    a::after {
-      content: '';
-      position: absolute;
-      inset: 0;
+    h3 {
+      font-family: var(--display-font, var(--font));
+      font-size: var(--text-lg);
     }
-    a:focus-visible {
-      outline: none;
+    .booking {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      margin-top: auto;
+      padding-top: var(--space-3);
     }
-    :host(:focus-within) {
-      outline: 3px solid var(--focus);
-      outline-offset: 6px;
-      border-radius: var(--radius-control);
+    .booking .btn {
+      padding-inline: var(--space-3);
     }
-    :host(:hover) a {
-      text-decoration: underline;
-      text-decoration-thickness: 2px;
-      text-underline-offset: 0.2em;
+    .price {
+      font-size: var(--text-sm);
+    }
+    .price strong {
+      display: block;
+      font-size: var(--text-md);
+    }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      :host,
+      app-poster {
+        transition:
+          transform 200ms ease,
+          box-shadow 200ms ease;
+      }
+      :host(:hover) {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 24px rgb(86 36 0 / 10%);
+      }
+      :host(:hover) app-poster {
+        transform: scale(1.025);
+      }
     }
   `,
   host: { 'data-plays-art': '' },

@@ -20,6 +20,7 @@ cpSync(join(HERE, 'theme'), build, { recursive: true });
 for (const dir of ['fonts', 'img']) mkdirSync(join(resources, dir), { recursive: true });
 cpSync(join(ROOT, 'src/styles/design-tokens.css'), join(resources, 'css/tokens.css'));
 cpSync(join(ROOT, 'public/favicon.svg'), join(resources, 'img/favicon.svg'));
+cpSync(join(ROOT, 'public/photos/rabat-concert.webp'), join(resources, 'img/concert.webp'));
 cpSync(
   join(ROOT, 'node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2'),
   join(resources, 'fonts/archivo.woff2'),
@@ -67,4 +68,31 @@ const [client] = JSON.parse(
   kcadm('get', 'clients', '-r', 'flashtix', '-q', 'clientId=flashtix-frontend', '--fields', 'id'),
 );
 kcadm('update', `clients/${client.id}`, '-r', 'flashtix', '-s', 'baseUrl=http://localhost:4200/');
+// Send the requested account type to the UI for onboarding. Realm roles govern authorization.
+const mapperPath = `clients/${client.id}/protocol-mappers/models`;
+const mapperName = 'FlashTix requested account type';
+const existing = JSON.parse(kcadm('get', mapperPath, '-r', 'flashtix')).find(
+  ({ name }) => name === mapperName,
+);
+const fields = [
+  '-r',
+  'flashtix',
+  '-s',
+  `name=${mapperName}`,
+  '-s',
+  'protocol=openid-connect',
+  '-s',
+  'protocolMapper=oidc-usermodel-attribute-mapper',
+  '-s',
+  'config."user.attribute"=flashtixAccountType',
+  '-s',
+  'config."claim.name"=flashtix_account_type',
+  '-s',
+  'config."jsonType.label"=String',
+  '-s',
+  'config."access.token.claim"=true',
+];
+if (existing) kcadm('update', `${mapperPath}/${existing.id}`, ...fields);
+else kcadm('create', mapperPath, ...fields);
+
 console.log('FlashTix login theme installed');

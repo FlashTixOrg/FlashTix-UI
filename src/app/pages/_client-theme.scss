@@ -1,0 +1,30 @@
+:host {
+  display: block;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  --client-title: Georgia, 'Times New Roman', serif;
+}
+
+:host-context(:root:not([data-theme='dark'])) {
+  --bg: #f7f2ec;
+  --bg-sunken: #f7ead9;
+  --bg-raised: #fffaf1;
+  --text: #432133;
+  --text-muted: #725666;
+  --line: #e6d2cb;
+  --line-strong: #a38284;
+  --link: #810b38;
+  --action: #810b38;
+  --action-hover: #660b31;
+  --on-action: #fffaf1;
+  --focus: #810b38;
+  --stage: #810b38;
+  --stage-deep: #660b31;
+  --on-stage: #fffaf1;
+  --neutral-bg: #f0e1d6;
+}
+
+h1 {
+  font-family: var(--client-title);
+}

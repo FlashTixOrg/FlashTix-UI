@@ -1,8 +1,46 @@
+/* The discovery page is the first screen using the Velours & Vanille palette. */
+.client-home {
+  --page-max: 90rem;
+  --stage: #810b38;
+  --stage-deep: #660b05;
+  --on-stage: #fffbe9;
+  --on-stage-muted: #ffedca;
+  --flash: #ffecc5;
+  --lemon-300: #fff5df;
+  --on-flash: #562400;
+  --display-font: Georgia, 'Times New Roman', serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+:host-context(:root:not([data-theme='dark'])) .client-home {
+  --bg: #f7f2ec;
+  --bg-raised: #fffbe9;
+  --bg-sunken: #ffedca;
+  --text: #562400;
+  --text-muted: #795445;
+  --line: #e0cbb4;
+  --line-strong: #a9826e;
+  --link: #810b38;
+  --action: #810b38;
+  --action-hover: #660b05;
+  --on-action: #fffbe9;
+  --focus: #810b38;
+  --available-bg: #044529;
+  --available-text: #fffbe9;
+}
+
+:host-context([data-theme='dark']) .client-home {
+  --stage: #1d3458;
+  --stage-deep: #0b1428;
+  --available-bg: #bce5cc;
+  --available-text: #044529;
+}
+
 .stage {
-  background: var(--stage);
+  background: linear-gradient(135deg, var(--stage), var(--stage-deep));
+
   color: var(--on-stage);
-  --fuse-track: var(--stage-deep);
-  --fuse-fill: var(--flash);
   --focus: var(--flash);
 }
 
@@ -26,11 +64,11 @@
   gap: var(--space-5);
   align-content: center;
 
-  h1 {
+  h2 {
     font-size: clamp(2.5rem, 1.5rem + 5vw, 4.75rem);
-    font-weight: 850;
-    font-stretch: 110%;
-    line-height: 0.98;
+    font-family: var(--display-font);
+    font-weight: 700;
+    line-height: 1.03;
   }
 }
 
@@ -39,64 +77,81 @@
   font-size: var(--text-md);
 }
 
-.opens {
-  max-width: 26rem;
-  color: var(--flash);
-}
-
 .lead-art {
-  outline: 2px solid var(--stage-deep);
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  object-fit: cover;
+  border: 1px solid rgb(255 236 197 / 35%);
+  border-radius: var(--radius-panel);
 
   @media (max-width: 55.99rem) {
     order: -1;
-    aspect-ratio: 2 / 1;
+    aspect-ratio: 16 / 9;
   }
 }
 
-.others {
-  display: grid;
-  gap: var(--space-5);
+.carousel {
+  position: relative;
+}
 
-  @media (min-width: 40rem) {
-    grid-column: 1 / -1;
-    grid-template-columns: 1fr 1fr;
+.slides {
+  position: relative;
+  max-height: clamp(26rem, 70vh, 34rem);
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+
+  .inner {
+    min-height: clamp(26rem, 70vh, 34rem);
+    scroll-snap-align: start;
+    padding-bottom: max(4rem, var(--space-7));
   }
+}
 
-  li {
-    position: relative;
+.slide-controls {
+  position: absolute;
+  right: var(--gutter);
+  bottom: var(--space-3);
+  display: flex;
+  gap: var(--space-2);
+
+  button {
     display: grid;
-    grid-template-columns: 7rem minmax(0, 1fr);
-    gap: var(--space-4);
-    align-items: center;
-  }
-
-  li > div {
-    display: grid;
-    gap: var(--space-2);
-    justify-items: start;
-  }
-
-  app-poster {
-    aspect-ratio: 1;
-  }
-
-  h2 {
-    font-size: var(--text-md);
-  }
-
-  a {
-    color: inherit;
-    text-decoration: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    background: var(--stage-deep);
+    cursor: pointer;
 
     &:hover {
-      text-decoration: underline;
+      color: var(--flash);
     }
+  }
 
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
+  app-icon {
+    rotate: 90deg;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slides {
+    scroll-behavior: smooth;
+  }
+
+  @supports (animation-timeline: view()) {
+    .slides .lead-art {
+      animation: poster-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 95%;
     }
+  }
+}
+
+@keyframes poster-reveal {
+  from {
+    opacity: 0.45;
+    scale: 1.04;
   }
 }
 
@@ -105,6 +160,27 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
   align-items: end;
+  padding: clamp(1rem, 2.5vw, 1.75rem);
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+
+  input,
+  .btn {
+    border-radius: 0.875rem;
+  }
+  background: var(--bg-raised);
+
+  input[type='date'] {
+    color: var(--action);
+
+    &::-webkit-datetime-edit,
+    &::-webkit-datetime-edit-day-field,
+    &::-webkit-datetime-edit-month-field,
+    &::-webkit-datetime-edit-year-field {
+      color: var(--action);
+      -webkit-text-fill-color: var(--action);
+    }
+  }
 
   .name,
   .btn,
@@ -169,6 +245,10 @@
   min-height: var(--control-height);
   margin-bottom: var(--space-4);
 
+  h1 {
+    font: 700 clamp(1.9rem, 3vw, 2.7rem) / 1.1 var(--display-font);
+  }
+
   .btn {
     margin-left: auto;
   }
@@ -176,8 +256,8 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-  gap: var(--space-6) var(--space-5);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.75rem), 1fr));
+  gap: var(--space-5);
 }
 
 .card {
