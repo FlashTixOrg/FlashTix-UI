@@ -1,0 +1,79 @@
+<section class="stack" aria-labelledby="daily-heading">
+  <div class="top">
+    <div>
+      <h2 id="daily-heading">Ventes quotidiennes</h2>
+      <p class="muted" role="status">{{ readout() }}</p>
+    </div>
+    <div class="row">
+      <div class="segments" role="group" aria-label="Période">
+        @for (days of periods; track days) {
+          <button type="button" [attr.aria-pressed]="period() === days" (click)="show(days)">
+            {{ days }} jours
+          </button>
+        }
+      </div>
+      <div class="segments" role="group" aria-label="Affichage">
+        <button type="button" [attr.aria-pressed]="!table()" (click)="table.set(false)">
+          Graphique
+        </button>
+        <button type="button" [attr.aria-pressed]="table()" (click)="table.set(true)">
+          Tableau
+        </button>
+      </div>
+    </div>
+  </div>
+
+  @if (table()) {
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="daily-heading">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Billets vendus</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (day of days(); track day.name) {
+            <tr>
+              <th scope="row">{{ day.name }}</th>
+              <td>{{ day.sold }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (total()) {
+    <div
+      class="plot"
+      tabindex="0"
+      role="group"
+      aria-label="Graphique des billets vendus par jour. Les flèches gauche et droite donnent le détail d’un jour."
+      (keydown.arrowleft)="move($event, -1)"
+      (keydown.arrowright)="move($event, 1)"
+      (blur)="pointed.set(null)"
+    >
+      <div class="scale" aria-hidden="true">
+        @for (tick of ticks(); track tick) {
+          <span>{{ tick }}</span>
+        }
+      </div>
+      <div class="bars" aria-hidden="true" (mouseleave)="pointed.set(null)">
+        @for (day of days(); track day.name; let index = $index) {
+          <div
+            class="day"
+            [class.on]="index === pointed()"
+            (mouseenter)="pointed.set(index)"
+            (click)="pointed.set(index)"
+          >
+            <span [style.height.%]="(100 * day.sold) / ticks()[0]"></span>
+          </div>
+        }
+      </div>
+      <div class="ends" aria-hidden="true">
+        <span>{{ days()[0].name }}</span><span>{{ days()[days().length - 1].name }}</span>
+      </div>
+    </div>
+  } @else {
+    <p class="muted">Aucune vente confirmée sur cette période.</p>
+  }
+</section>

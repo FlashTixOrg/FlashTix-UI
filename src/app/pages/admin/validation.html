@@ -1,0 +1,147 @@
+<app-admin-frame heading="Événements à valider">
+  @if (decisions.done(); as text) {
+    <p class="notice" role="status">{{ text }}</p>
+  }
+  @if (decisions.error(); as text) {
+    <p class="notice danger" role="alert">{{ text }}</p>
+  }
+
+  @if (pending.hasValue()) {
+    @if (pending.value().length) {
+      <p class="muted">
+        {{ pending.value().length }}
+        {{ pending.value().length === 1 ? 'événement attend' : 'événements attendent' }} une
+        décision. Les ventes qui ouvrent le plus tôt sont en premier.
+      </p>
+      <ul class="stack">
+        @for (event of pending.value(); track event.id) {
+          <li class="card submission">
+            <app-poster
+              [eventId]="event.id"
+              [category]="event.category"
+              [city]="event.city"
+              [coverPhotoUrl]="event.coverPhotoUrl"
+              [authenticatedCover]="true"
+            />
+            <div class="stack">
+              <div>
+                <h2>{{ event.title }}</h2>
+                @if (organizerNames().get(event.id); as name) {
+                  <p>Proposé par {{ name }}</p>
+                }
+              </div>
+              <dl class="facts">
+                <div>
+                  <dt>Date</dt>
+                  <dd>{{ event.eventDate | quand }}</dd>
+                </div>
+                <div>
+                  <dt>Lieu</dt>
+                  <dd>{{ event.venue }}, {{ event.city }}</dd>
+                </div>
+                <div>
+                  <dt>Ouverture des ventes</dt>
+                  <dd>{{ event.salesOpenAt | quand }}</dd>
+                </div>
+                <div>
+                  <dt>Catégorie</dt>
+                  <dd>
+                    {{ categories[event.category] }}
+                    @if (event.flashSale) {
+                      · vente flash
+                    }
+                  </dd>
+                </div>
+              </dl>
+              @if (event.description) {
+                <p class="description measure">{{ event.description }}</p>
+              }
+              <div class="scroll" tabindex="0" role="region" aria-label="Tarifs et capacités">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Tarif</th>
+                      <th scope="col">Prix</th>
+                      <th scope="col">Places</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (tier of event.ticketCategories; track tier.code) {
+                      <tr>
+                        <th scope="row">
+                          {{ tier.name }}
+                          @if (tier.seats?.length) {
+                            <span class="muted small">numérotées</span>
+                          }
+                        </th>
+                        <td>{{ tier.price | montant }}</td>
+                        <td>{{ tier.capacity }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th scope="row" colspan="2">Capacité totale</th>
+                      <td>{{ event.capacity }}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              @if (decisions.isOpen(event.id)) {
+                @let approving = decisions.open()?.kind === 'approve';
+                @for (kind of [decisions.open()?.kind]; track kind) {
+                  <app-decision-form
+                    [question]="
+                      approving
+                        ? 'Publier cet événement ? Il devient visible au catalogue et son stock de places est créé.'
+                        : 'Refuser cet événement ? Il redevient un brouillon que l’organisateur peut corriger.'
+                    "
+                    [confirmLabel]="approving ? 'Publier' : 'Confirmer le refus'"
+                    [needsReason]="!approving"
+                    [danger]="!approving"
+                    [busy]="decisions.busy()"
+                    (confirmed)="decide(event, $event)"
+                    (dismissed)="decisions.close()"
+                  />
+                }
+              } @else {
+                <div class="row">
+                  <button
+                    class="btn"
+                    type="button"
+                    [disabled]="decisions.busy()"
+                    [attr.aria-label]="'Valider ' + event.title"
+                    (click)="decisions.start(event.id, 'approve')"
+                  >
+                    Valider
+                  </button>
+                  <button
+                    class="btn btn-quiet"
+                    type="button"
+                    [disabled]="decisions.busy()"
+                    [attr.aria-label]="'Refuser ' + event.title"
+                    (click)="decisions.start(event.id, 'reject')"
+                  >
+                    Refuser
+                  </button>
+                </div>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <app-message
+        heading="Rien à valider"
+        body="Les événements soumis par les organisateurs apparaîtront ici."
+        icon="check"
+      />
+    }
+  } @else if (pending.error()) {
+    <app-message heading="Chargement impossible" [body]="message(pending.error())" [error]="true">
+      <button class="btn" type="button" (click)="pending.reload()">Réessayer</button>
+    </app-message>
+  } @else {
+    <p class="muted" role="status">Chargement des événements…</p>
+  }
+</app-admin-frame>

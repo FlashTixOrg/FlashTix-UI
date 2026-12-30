@@ -1,0 +1,151 @@
+<app-admin-frame heading="Tous les événements">
+  @if (catalogue.hasValue()) {
+    @if (!catalogue.value().complete) {
+      <p class="notice" role="status">
+        Liste partielle : ce serveur ne fournit que les événements du catalogue public. Les
+        événements suspendus, terminés ou annulés n’y figurent pas.
+      </p>
+    }
+    <div class="filters">
+      <div class="field">
+        <label for="admin-search">Rechercher</label>
+        <input
+          #searchField
+          id="admin-search"
+          type="search"
+          placeholder="Titre, ville ou organisateur"
+          [value]="search()"
+          (input)="search.set(searchField.value)"
+        />
+      </div>
+      <div class="field">
+        <label for="admin-status">Statut</label>
+        <select #statusField id="admin-status" (change)="status.set($any(statusField.value))">
+          <option value="" [selected]="!status()">Tous les statuts</option>
+          @for (item of statuses; track item) {
+            <option [value]="item" [selected]="item === status()">{{ labels[item] }}</option>
+          }
+        </select>
+      </div>
+      <p class="muted count" role="status">
+        {{ shown().length }} {{ shown().length > 1 ? 'événements' : 'événement' }}
+      </p>
+    </div>
+  }
+
+  @if (decisions.done(); as text) {
+    <p class="notice" role="status">{{ text }}</p>
+  }
+  @if (decisions.error(); as text) {
+    <p class="notice danger" role="alert">{{ text }}</p>
+  }
+
+  @if (catalogue.hasValue()) {
+    @if (shown().length) {
+      <ul class="events">
+        @for (event of shown(); track event.id) {
+          <li class="card event">
+            <div class="who">
+              <h2>{{ event.title }}</h2>
+              <p class="muted small">
+                {{ categories[event.category] }}
+                @if (event.flashSale) {
+                  · vente flash
+                }
+                @if (event.organizerName) {
+                  · {{ event.organizerName }}
+                }
+              </p>
+            </div>
+            <div class="where">
+              <p>{{ event.eventDate | quand }}</p>
+              <p class="muted small">{{ event.venue }}, {{ event.city }}</p>
+            </div>
+            <app-event-status [status]="event.status" />
+            <div class="row actions">
+              @if (visible.includes(event.status)) {
+                <a
+                  class="btn btn-quiet"
+                  [routerLink]="['/events', event.id]"
+                  [attr.aria-label]="'Voir la page de ' + event.title"
+                  >Voir</a
+                >
+                <button
+                  class="btn btn-quiet"
+                  type="button"
+                  [disabled]="decisions.busy()"
+                  [attr.aria-label]="'Suspendre ' + event.title"
+                  (click)="decisions.start(event.id, 'suspend')"
+                >
+                  Suspendre
+                </button>
+              }
+              @if (event.status === 'SUSPENDU') {
+                <button
+                  class="btn"
+                  type="button"
+                  [disabled]="decisions.busy()"
+                  [attr.aria-label]="'Reprendre ' + event.title"
+                  (click)="decisions.start(event.id, 'resume')"
+                >
+                  Reprendre
+                </button>
+              }
+              @if (active.includes(event.status)) {
+                <button
+                  class="btn btn-quiet cancel"
+                  type="button"
+                  [disabled]="decisions.busy()"
+                  [attr.aria-label]="'Annuler ' + event.title"
+                  (click)="decisions.start(event.id, 'cancel')"
+                >
+                  Annuler
+                </button>
+              }
+              @if (event.status === 'EN_ATTENTE') {
+                <a class="btn" routerLink="/admin/validation">Examiner</a>
+              }
+            </div>
+            @if (event.reason) {
+              <p class="reason wide">{{ event.reason }}</p>
+            }
+            @if (decisions.isOpen(event.id)) {
+              @for (kind of [decisions.open()!.kind]; track kind) {
+                <app-decision-form
+                  class="wide"
+                  [question]="forms[kind].question"
+                  [confirmLabel]="forms[kind].confirm"
+                  [needsReason]="kind === 'suspend'"
+                  [danger]="kind !== 'resume'"
+                  [busy]="decisions.busy()"
+                  (confirmed)="decide(event, kind, $event)"
+                  (dismissed)="decisions.close()"
+                />
+              }
+            }
+          </li>
+        }
+      </ul>
+    } @else if (catalogue.value().events.length) {
+      <app-message
+        heading="Aucun résultat"
+        body="Aucun événement ne correspond à ces filtres."
+        icon="search"
+      >
+        <button class="btn btn-quiet" type="button" (click)="reset()">Effacer les filtres</button>
+      </app-message>
+    } @else {
+      <app-message
+        heading="Aucun événement"
+        body="Les événements soumis par les organisateurs apparaîtront ici."
+        icon="calendar"
+      />
+    }
+  } @else if (catalogue.error()) {
+    <app-message heading="Chargement impossible" [body]="message(catalogue.error())" [error]="true">
+      <button class="btn" type="button" (click)="catalogue.reload()">Réessayer</button>
+    </app-message>
+  } @else {
+    <p class="muted" role="status">Chargement des événements…</p>
+  }
+</app-admin-frame>

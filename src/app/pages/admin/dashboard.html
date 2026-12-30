@@ -1,0 +1,143 @@
+<app-admin-frame heading="Tableau de bord">
+  <section class="todo" aria-label="À traiter">
+    <a class="card" routerLink="/admin/organizers">
+      <strong>{{ requests.hasValue() ? requests.value().length : '–' }}</strong>
+      <span
+        >{{
+          requests.hasValue() && requests.value().length === 1 ? 'compte' : 'comptes'
+        }}
+        organisateur à valider</span
+      >
+    </a>
+    <a class="card" routerLink="/admin/validation">
+      <strong>{{ pending.hasValue() ? pending.value().length : '–' }}</strong>
+      <span
+        >{{ pending.hasValue() && pending.value().length === 1 ? 'événement' : 'événements' }} à
+        valider</span
+      >
+    </a>
+  </section>
+
+  <section class="stack" aria-labelledby="global-heading">
+    <div class="row between">
+      <h2 id="global-heading">Statistiques globales</h2>
+      <button class="btn btn-quiet" type="button" (click)="reload()">Actualiser</button>
+    </div>
+    <dl class="figures">
+      <div class="card">
+        <dt>Événements actifs</dt>
+        <dd>{{ catalogue.hasValue() ? number.format(activeEvents()) : '–' }}</dd>
+      </div>
+      @if (stats.hasValue()) {
+        <div class="card">
+          <dt>Billets vendus</dt>
+          <dd>{{ number.format(totals().sold) }}</dd>
+          <dd class="note">{{ number.format(totals().orders) }} commandes confirmées</dd>
+        </div>
+        <div class="card">
+          <dt>Revenus</dt>
+          <dd>{{ totals().revenue | montant }}</dd>
+          <dd class="note">Hors commandes remboursées</dd>
+        </div>
+        <div class="card">
+          <dt>Taux de remplissage</dt>
+          <dd>{{ percent(totals().fill) }}</dd>
+          <dd class="note">Événements publiés, hors annulés</dd>
+        </div>
+        <div class="card">
+          <dt>Commandes expirées</dt>
+          <dd>{{ number.format(totals().expired) }}</dd>
+          <dd class="note">Non payées dans les 5 minutes</dd>
+        </div>
+      }
+    </dl>
+    @if (catalogue.error()) {
+      <p class="notice danger" role="alert">
+        Les événements n’ont pas pu être chargés. {{ message(catalogue.error()) }}
+      </p>
+    }
+  </section>
+
+  @if (stats.hasValue()) {
+    <app-daily-sales class="card" [sales]="daily()" />
+  } @else if (stats.error()) {
+    <app-message
+      heading="Statistiques de vente indisponibles"
+      [body]="
+        statsMissing()
+          ? 'Ce serveur ne fournit pas encore les statistiques globales. Mettez à jour catalog-service et booking-service.'
+          : message(stats.error())
+      "
+      [error]="true"
+    >
+      <button class="btn" type="button" (click)="stats.reload()">Réessayer</button>
+    </app-message>
+  } @else {
+    <p class="muted" role="status">Chargement des statistiques…</p>
+  }
+
+  @if (catalogue.hasValue()) {
+    <div class="split">
+      @if (stats.hasValue()) {
+        <section class="card stack" aria-labelledby="best-heading">
+          <h2 id="best-heading">Ventes par événement</h2>
+          @if (best().length) {
+            <div class="scroll" tabindex="0" role="region" aria-labelledby="best-heading">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Événement</th>
+                    <th scope="col">Billets</th>
+                    <th scope="col">Remplissage</th>
+                    <th scope="col">Revenus</th>
+                    <th scope="col">Expirées</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of best(); track row.event.id) {
+                    <tr>
+                      <th scope="row">
+                        {{ row.event.title }}
+                        @if (row.event.organizerName) {
+                          <span class="muted small">{{ row.event.organizerName }}</span>
+                        }
+                      </th>
+                      <td>{{ number.format(row.sold) }}</td>
+                      <td>{{ row.event.capacity ? percent(row.fill) : '–' }}</td>
+                      <td>{{ row.revenue | montant }}</td>
+                      <td>{{ number.format(row.expired) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="muted">Aucune vente confirmée pour le moment.</p>
+          }
+        </section>
+      }
+      <section class="card stack" aria-labelledby="status-heading">
+        <h2 id="status-heading">Événements par statut</h2>
+        @if (byStatus().length) {
+          <ul class="statuses">
+            @for (entry of byStatus(); track entry.status) {
+              <li>
+                <a routerLink="/admin/events" [queryParams]="{ statut: entry.status }">
+                  <app-event-status [status]="entry.status" />
+                  <strong>{{ entry.count }}</strong>
+                </a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">Aucun événement soumis pour le moment.</p>
+        }
+        @if (!catalogue.value().complete) {
+          <p class="muted small">
+            Liste partielle : les événements suspendus, terminés ou annulés manquent.
+          </p>
+        }
+      </section>
+    </div>
+  }
+</app-admin-frame>

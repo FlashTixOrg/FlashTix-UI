@@ -64,7 +64,9 @@ QueueStatusResponse { eventId; state /* WAITING | ADMITTED | NOT_IN_QUEUE */; po
 
 `pay` answers before the booking changes. `CONFIRMED` or `CANCELLED` arrives later through Kafka, so the UI polls endpoint 8.
 
-## 2. Reachable through the gateway, not used by these screens
+## 2. Other endpoints reachable through the gateway
+
+The `ADMIN` endpoints on events and organizers serve the `/admin` pages.
 
 | Method | Path | Role | Request / response |
 | --- | --- | --- | --- |
@@ -77,6 +79,8 @@ QueueStatusResponse { eventId; state /* WAITING | ADMITTED | NOT_IN_QUEUE */; po
 | PUT | `/api/events/{id}` | ORGANIZER | `EventRequest` / `EventDetail` |
 | POST | `/api/events/{id}/submit` | ORGANIZER | `EventDetail` |
 | GET | `/api/events/pending` | ADMIN | `EventDetail[]` |
+| GET | `/api/events/admin` | ADMIN | `(EventDetail & { organizerName })[]`, all statuses except `BROUILLON` |
+| GET | `/api/events/admin/stats` | ADMIN | `{ sales: Sales[]; expired: { eventId, expired }[] }`, per event |
 | POST | `/api/events/{id}/approve`, `/resume`, `/cancel` | ADMIN | `EventDetail` |
 | POST | `/api/events/{id}/reject`, `/suspend` | ADMIN | `ReasonRequest { reason }` / `EventDetail` |
 | PUT | `/api/organizers/me` | ORGANIZER | `OrganizerRequest { companyName }` / `OrganizerResponse` |

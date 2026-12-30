@@ -25,7 +25,23 @@ recreated, because the theme lives inside it.
 | Organizer (`ORGANIZER`) | Role given in Keycloak, then approved by an administrator in the catalogue | `organizer1` |
 | Administrator (`ADMIN`) | Role given in Keycloak | `admin1` |
 
-Each test user has its name as password, for local use only. Only the customer screens exist so far.
+Each test user has its name as password, for local use only.
+
+## Administrator space
+
+Sign in as `admin1` and open **Administration** in the header, or `/admin`. The pages load on demand and are
+protected by `adminGuard`. Every service checks the role again.
+
+| Page | Use |
+| --- | --- |
+| `/admin` | Dashboard: active events, tickets sold, revenue, fill rate, expired orders, daily sales |
+| `/admin/organizers` | Approve or refuse organizer accounts, withdraw an approval |
+| `/admin/validation` | Publish or refuse submitted events |
+| `/admin/events` | Every submitted event: suspend, resume, cancel with refunds |
+
+The dashboard figures and the full event list need `GET /api/events/admin` and `/api/events/admin/stats` in
+catalog-service. Without them, the list falls back to the public catalogue and the page says so.
+
 The login theme is in `tools/keycloak/theme`. It copies the app's tokens, so it follows them.
 
 `backendUtcOffset` in `src/environments/` must match the clock of the Java services, or sales countdowns

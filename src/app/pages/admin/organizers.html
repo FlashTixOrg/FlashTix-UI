@@ -1,0 +1,100 @@
+<app-admin-frame heading="Comptes organisateurs">
+  <nav class="views" aria-label="Statut des comptes">
+    @for (item of views; track item.status) {
+      <a
+        routerLink="/admin/organizers"
+        [queryParams]="{ statut: item.status }"
+        [class.on]="item === view()"
+        [attr.aria-current]="item === view() ? 'true' : null"
+        (click)="decisions.close(); decisions.done.set(''); decisions.error.set('')"
+        >{{ item.name }}</a
+      >
+    }
+  </nav>
+
+  @if (decisions.done(); as text) {
+    <p class="notice" role="status">{{ text }}</p>
+  }
+  @if (decisions.error(); as text) {
+    <p class="notice danger" role="alert">{{ text }}</p>
+  }
+
+  @if (organizers.hasValue()) {
+    @if (organizers.value().length) {
+      <ul class="accounts">
+        @for (organizer of organizers.value(); track organizer.id) {
+          <li class="card stack">
+            <div>
+              <h2>{{ organizer.companyName }}</h2>
+              <p class="muted email">{{ organizer.email || 'Adresse e-mail non renseignée' }}</p>
+            </div>
+            @if (organizer.reason) {
+              <p class="reason">{{ organizer.reason }}</p>
+            }
+            @if (decisions.isOpen(organizer.id)) {
+              <app-decision-form
+                [question]="
+                  organizer.status === 'VALIDE'
+                    ? 'Retirer la validation de ce compte ? Il ne pourra plus créer ni soumettre d’événement. Ses événements déjà publiés restent en ligne.'
+                    : 'Refuser cette demande ? L’organisateur pourra la corriger et la renvoyer.'
+                "
+                [confirmLabel]="
+                  organizer.status === 'VALIDE' ? 'Retirer la validation' : 'Confirmer le refus'
+                "
+                [needsReason]="true"
+                [danger]="true"
+                [busy]="decisions.busy()"
+                (confirmed)="reject(organizer, $event)"
+                (dismissed)="decisions.close()"
+              />
+            } @else {
+              <div class="row actions">
+                @if (organizer.status !== 'VALIDE') {
+                  <button
+                    class="btn"
+                    type="button"
+                    [disabled]="decisions.busy()"
+                    [attr.aria-label]="'Valider ' + organizer.companyName"
+                    (click)="approve(organizer)"
+                  >
+                    Valider
+                  </button>
+                }
+                @if (organizer.status !== 'REFUSE') {
+                  <button
+                    class="btn btn-quiet"
+                    type="button"
+                    [disabled]="decisions.busy()"
+                    [attr.aria-label]="
+                      (organizer.status === 'VALIDE' ? 'Retirer la validation de ' : 'Refuser ') +
+                      organizer.companyName
+                    "
+                    (click)="decisions.start(organizer.id, 'reject')"
+                  >
+                    {{ organizer.status === 'VALIDE' ? 'Retirer la validation' : 'Refuser' }}
+                  </button>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <app-message
+        [heading]="view().empty"
+        body="Un compte apparaît ici quand l’organisateur envoie le nom de son organisation. Il doit d’abord avoir reçu le rôle ORGANIZER dans Keycloak."
+        icon="user"
+      />
+    }
+  } @else if (organizers.error()) {
+    <app-message
+      heading="Chargement impossible"
+      [body]="message(organizers.error())"
+      [error]="true"
+    >
+      <button class="btn" type="button" (click)="organizers.reload()">Réessayer</button>
+    </app-message>
+  } @else {
+    <p class="muted" role="status">Chargement des comptes…</p>
+  }
+</app-admin-frame>

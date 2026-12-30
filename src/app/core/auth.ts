@@ -29,6 +29,7 @@ export class Auth {
   /** Same rule as the backend: realm roles and client roles, any case, with or without ROLE_. */
   readonly isClient = computed(() => rolesOf(this.claims()).includes('CLIENT'));
   readonly isOrganizer = computed(() => rolesOf(this.claims()).includes('ORGANIZER'));
+  readonly isAdmin = computed(() => rolesOf(this.claims()).includes('ADMIN'));
 
   readonly organizerPending = computed(
     () => this.claims()['flashtix_account_type'] === 'organizer' && !this.isOrganizer(),
@@ -183,6 +184,17 @@ export const organizerGuard: CanActivateFn = async (_route, state) => {
     auth.isOrganizer() ||
     router.createUrlTree([auth.organizerPending() ? '/organizer/pending' : '/'])
   );
+};
+
+/** Only hides the pages: every service checks the role again. */
+export const adminGuard: CanActivateFn = async (_route, state) => {
+  const auth = inject(Auth);
+  const router = inject(Router);
+  await auth.ready;
+  if (!auth.signedIn()) {
+    return router.createUrlTree(['/sign-in'], { queryParams: { next: state.url } });
+  }
+  return auth.isAdmin() || router.createUrlTree(['/']);
 };
 
 export const organizerLandingGuard: CanActivateFn = async () => {

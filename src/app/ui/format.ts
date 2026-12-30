@@ -32,6 +32,35 @@ export class WhenPipe implements PipeTransform {
   }
 }
 
+const jour = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+const dirhams = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+/** French version of `mad`: a comma there is the decimal mark. */
+@Pipe({ name: 'montant' })
+export class MontantPipe implements PipeTransform {
+  transform(amount: number): string {
+    return `${dirhams.format(amount)}\u00a0MAD`;
+  }
+}
+
+/** French version of `when`, for the administrator pages. */
+@Pipe({ name: 'quand' })
+export class QuandPipe implements PipeTransform {
+  transform(value: string | null): string {
+    if (!value) {
+      return 'Date à confirmer';
+    }
+    const date = new Date(value);
+    return `${jour.format(date)} à ${heure.format(date)}`;
+  }
+}
+
 /** 65 -> "1:05", 3 700 -> "1:01:40", above two days -> "3 days". */
 export function formatLeft(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000));

@@ -32,13 +32,19 @@
           }"
           >Events</a
         >
+        @if (auth.signedIn() && auth.isAdmin()) {
+          <a routerLink="/admin" routerLinkActive="on" ariaCurrentWhenActive="page"
+            >Administration</a
+          >
+        }
         @if (auth.signedIn() && (auth.isOrganizer() || auth.organizerPending())) {
           <a routerLink="/organizer" routerLinkActive="on" ariaCurrentWhenActive="page"
             >Organisateur</a
           >
         }
         @if (
-          !auth.organizerPending() && (!auth.signedIn() || !auth.isOrganizer() || auth.isClient())
+          !auth.organizerPending() &&
+          (!auth.signedIn() || auth.isClient() || !(auth.isOrganizer() || auth.isAdmin()))
         ) {
           <a routerLink="/bookings" routerLinkActive="on" ariaCurrentWhenActive="page"
             ><span class="my">My bookings</span><span class="short">Bookings</span></a

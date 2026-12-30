@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import {
+  adminGuard,
   organizerGuard,
   organizerLandingGuard,
   organizerPendingGuard,
@@ -69,6 +70,30 @@ export const routes: Routes = [
     title: 'Modifier le brouillon',
     canActivate: [organizerGuard],
     loadComponent: () => import('./pages/event-draft').then((m) => m.EventDraftPage),
+  },
+  {
+    path: 'admin',
+    title: 'Tableau de bord',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./pages/admin/dashboard').then((m) => m.AdminDashboardPage),
+  },
+  {
+    path: 'admin/organizers',
+    title: 'Comptes organisateurs',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./pages/admin/organizers').then((m) => m.AdminOrganizersPage),
+  },
+  {
+    path: 'admin/validation',
+    title: 'Événements à valider',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./pages/admin/validation').then((m) => m.AdminValidationPage),
+  },
+  {
+    path: 'admin/events',
+    title: 'Tous les événements',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./pages/admin/events').then((m) => m.AdminEventsPage),
   },
   {
     path: 'sign-in',

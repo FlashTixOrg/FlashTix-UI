@@ -1,0 +1,61 @@
+@use './admin';
+
+.submission {
+  display: grid;
+  gap: var(--space-5);
+
+  @media (min-width: 56rem) {
+    grid-template-columns: minmax(14rem, 22rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+app-poster {
+  aspect-ratio: 16 / 9;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3);
+
+  dt {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+  dd {
+    font-weight: 650;
+  }
+}
+
+.description {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  max-width: 34rem;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: var(--space-2) var(--space-3) var(--space-2) 0;
+    border-bottom: 1px solid var(--line);
+    text-align: start;
+  }
+  td,
+  thead th:not(:first-child) {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  thead th {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+}

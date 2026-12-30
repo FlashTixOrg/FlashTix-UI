@@ -26,6 +26,7 @@ describe('App', () => {
           useValue: {
             ready: Promise.resolve(),
             signedIn: signal(false),
+            organizerPending: signal(false),
             status,
             login,
             register,
