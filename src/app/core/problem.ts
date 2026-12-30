@@ -1,5 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
+export const TURN_EXPIRED = 'Your turn has expired. Join the queue again to get a new one.';
+
 /**
  * The backend has no error codes, only French sentences, so known ones are recognised by their text.
  * Anything unknown falls back to a message based on the status.
@@ -9,7 +11,8 @@ const KNOWN: [RegExp, string][] = [
   [/Place déjà prise/i, 'Those tickets have just gone. Choose another tier or fewer tickets.'],
   [/ventes ne sont pas ouvertes/i, 'Sales are not open for this event.'],
   [/événement est terminé/i, 'This event is over.'],
-  [/Jeton d'entrée/i, 'Your turn has expired. Join the queue again to get a new one.'],
+  [/Jeton d'entrée/i, TURN_EXPIRED],
+  [/pas une vente flash/i, 'This event has no queue. Go back to it and choose your tickets.'],
   [/adresse email/i, 'Your account has no email address. Add one, then reserve again.'],
   [/non payable/i, 'This hold can no longer be paid. Reserve again to get new tickets.'],
   [/paiement est en cours/i, 'Payment has started, so this booking can no longer be cancelled.'],

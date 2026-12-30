@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
-import { BookingsApi, EventsApi } from '../core/api';
+import { BookingsApi, EventsApi, QueueApi } from '../core/api';
 import { Auth } from '../core/auth';
 import { CheckoutPage } from './checkout';
 
@@ -81,5 +81,73 @@ describe('Numbered seat checkout', () => {
       entryToken: undefined,
     });
     expect(navigate).toHaveBeenCalledWith(['/bookings', 42], { replaceUrl: true });
+  });
+});
+
+describe('Flash sale turn', () => {
+  const START = Date.parse('2027-01-01T12:00:00Z');
+  const turn = (seconds: number) => ({
+    eventId: 5,
+    state: 'ADMITTED',
+    entryToken: 'token',
+    tokenExpiresAt: new Date(START + seconds * 1000).toISOString(),
+  });
+
+  beforeEach(() => vi.useFakeTimers({ now: START }));
+  afterEach(() => vi.useRealTimers());
+
+  async function open(status: ReturnType<typeof vi.fn>) {
+    TestBed.configureTestingModule({
+      imports: [CheckoutPage],
+      providers: [
+        provideRouter([]),
+        { provide: Auth, useValue: { isClient: () => true } },
+        { provide: QueueApi, useValue: { status } },
+        {
+          provide: EventsApi,
+          useValue: {
+            find: () =>
+              of({
+                id: 5,
+                title: 'Concert',
+                city: 'Rabat',
+                venue: 'Théâtre',
+                eventDate: '2099-06-12T20:00',
+                flashSale: true,
+                ticketCategories: [{ code: 'ORCH', name: 'Stalls', price: 300, seats: [] }],
+              }),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(CheckoutPage);
+    fixture.componentRef.setInput('eventId', 5);
+    const after = async (ms: number): Promise<string> => {
+      await vi.advanceTimersByTimeAsync(ms);
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('.main').textContent;
+    };
+    return after;
+  }
+
+  it('goes back to the join screen when the turn runs out', async () => {
+    const status = vi
+      .fn()
+      .mockReturnValueOnce(of(turn(10)))
+      .mockReturnValue(of({ eventId: 5, state: 'NOT_IN_QUEUE' }));
+    const after = await open(status);
+
+    expect(await after(9_000)).toContain('It is your turn');
+    expect(status).toHaveBeenCalledTimes(1);
+
+    const text = await after(5_000);
+    expect(text).toContain('Join the queue');
+    expect(text).toContain('Your turn has expired');
+    expect(text).not.toContain('It is your turn');
+  });
+
+  it('keeps the turn while the server still accepts it', async () => {
+    const after = await open(vi.fn().mockReturnValue(of(turn(1))));
+    expect(await after(8_000)).toContain('It is your turn');
   });
 });

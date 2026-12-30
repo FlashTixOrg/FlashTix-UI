@@ -17,7 +17,7 @@ import { BookingsApi, EventsApi, QueueApi } from '../core/api';
 import { Auth } from '../core/auth';
 import { Clock } from '../core/clock';
 import { MAX_TICKETS, QueueStatus } from '../core/models';
-import { describeError, statusOf } from '../core/problem';
+import { describeError, statusOf, TURN_EXPIRED } from '../core/problem';
 import { Message } from '../ui/bits';
 import { formatLeft, MadPipe, WhenPipe } from '../ui/format';
 import { Icon } from '../ui/icon';
@@ -120,6 +120,10 @@ export class CheckoutPage {
     const until = this.queue()?.tokenExpiresAt;
     return until ? formatLeft(Date.parse(until) - this.clock.now()) : null;
   });
+  private readonly turnOver = computed(() => {
+    const until = this.queue()?.tokenExpiresAt;
+    return !!until && Date.parse(until) <= this.clock.now();
+  });
   protected readonly wait = computed(() =>
     formatLeft((this.queue()?.estimatedWaitSeconds ?? 0) * 1000),
   );
@@ -134,16 +138,21 @@ export class CheckoutPage {
     });
     timer(QUEUE_POLL_MS, QUEUE_POLL_MS)
       .pipe(
-        filter(() => this.queue()?.state === 'WAITING' && !this.busy()),
+        // At 0:00 the server decides: the clock of this device may be wrong.
+        filter(() => (this.queue()?.state === 'WAITING' || this.turnOver()) && !this.busy()),
         exhaustMap(() => this.queueApi.status(this.eventId()).pipe(catchError(() => of(null)))),
         takeUntilDestroyed(this.destroyed),
       )
       .subscribe((status) => {
         this.queueLost.set(status === null);
-        // Ignore an answer that crossed a click on "Leave the queue".
-        if (status && this.queue()?.state === 'WAITING') {
-          this.queue.set(status);
+        // Ignore an answer that crossed a click on "Leave the queue" or "Reserve".
+        if (!status || !this.queue() || this.busy()) {
+          return;
         }
+        if (this.queue()?.state === 'ADMITTED' && status.state !== 'ADMITTED') {
+          this.error.set(TURN_EXPIRED);
+        }
+        this.queue.set(status);
       });
   }
 
