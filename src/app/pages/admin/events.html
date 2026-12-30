@@ -2,8 +2,8 @@
   @if (catalogue.hasValue()) {
     @if (!catalogue.value().complete) {
       <p class="notice" role="status">
-        Liste partielle : ce serveur ne fournit que les événements du catalogue public. Les
-        événements suspendus, terminés ou annulés n’y figurent pas.
+        Liste partielle : seuls les 500 événements les plus récents et le catalogue public sont
+        affichés.
       </p>
     }
     <div class="filters">
@@ -13,7 +13,7 @@
           #searchField
           id="admin-search"
           type="search"
-          placeholder="Titre, ville ou organisateur"
+          placeholder="Titre, ville ou lieu"
           [value]="search()"
           (input)="search.set(searchField.value)"
         />
@@ -51,9 +51,6 @@
                 {{ categories[event.category] }}
                 @if (event.flashSale) {
                   · vente flash
-                }
-                @if (event.organizerName) {
-                  · {{ event.organizerName }}
                 }
               </p>
             </div>

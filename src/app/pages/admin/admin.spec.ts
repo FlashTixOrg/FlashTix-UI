@@ -6,7 +6,6 @@ import { provideRouter, Router, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
 import { Auth } from '../../core/auth';
-import { niceStep } from './daily-sales';
 
 describe('Administrator space', () => {
   const isAdmin = signal(true);
@@ -48,6 +47,28 @@ describe('Administrator space', () => {
     [...page().querySelectorAll('button')]
       .find((b) => (b.getAttribute('aria-label') ?? b.textContent.trim()) === label)!
       .click();
+    await settle();
+  };
+  const refused = { status: 404, statusText: 'Not Found' };
+  /** Answers one load of the whole catalogue as the backend does: public list, pending list, then each number. */
+  const catalogue = async (all: { id: number; status: string }[]) => {
+    const open = ['PUBLIE', 'VENTES_OUVERTES', 'COMPLET'];
+    http.expectOne('/api/events?page=0').flush({
+      events: all.filter(({ status }) => open.includes(status)),
+      page: 0,
+      totalPages: 1,
+      totalEvents: 0,
+    });
+    http
+      .expectOne('/api/events/pending')
+      .flush(all.filter(({ status }) => status === 'EN_ATTENTE'));
+    for (let round = 0; round < 12; round++) {
+      for (const request of http.match(({ url }) => /^\/api\/events\/\d+$/.test(url))) {
+        const found = all.find(({ id }) => request.request.url.endsWith(`/${id}`));
+        if (found) request.flush(found);
+        else request.flush(null, refused);
+      }
+    }
     await settle();
   };
   const event = (id: number, more = {}) => ({
@@ -104,9 +125,7 @@ describe('Administrator space', () => {
   it('publishes a submitted event after confirmation and shows why the backend refuses', async () => {
     await harness.navigateByUrl('/admin/validation');
     http.expectOne('/api/events/pending').flush([event(7, { status: 'EN_ATTENTE' })]);
-    http.expectOne('/api/events/admin').flush([event(7, { organizerName: 'Atlas' })]);
     await settle();
-    expect(page().textContent).toContain('Proposé par Atlas');
 
     await press('Valider Concert 7');
     http.expectNone('/api/events/7/approve');
@@ -129,8 +148,7 @@ describe('Administrator space', () => {
 
   it('suspends, resumes and cancels, offering only what each status allows', async () => {
     await harness.navigateByUrl('/admin/events');
-    http.expectOne('/api/events/admin').flush([event(1), event(2, { status: 'ANNULE' })]);
-    await settle();
+    await catalogue([event(1), event(2, { status: 'ANNULE' })]);
     expect(page().querySelector('[aria-label="Annuler Concert 2"]')).toBeNull();
 
     await press('Suspendre Concert 1');
@@ -156,80 +174,70 @@ describe('Administrator space', () => {
     // The list reloads, so the page is not stable until that request is answered.
     await new Promise((resolve) => setTimeout(resolve));
     TestBed.tick();
-    http.expectOne('/api/events/admin').flush([event(1, { status: 'TERMINE' })]);
-    await settle();
+    await catalogue([event(1, { status: 'TERMINE' })]);
     expect(page().textContent).toContain('Déjà terminé');
     expect(page().querySelector('[aria-label="Annuler Concert 1"]')).toBeNull();
     http.verify();
   });
 
-  it('falls back to every page of the public catalogue on an older backend', async () => {
+  it('finds events that no list returns, and leaves drafts out', async () => {
     await harness.navigateByUrl('/admin/events');
-    http
-      .expectOne('/api/events/admin')
-      .flush({ detail: 'x' }, { status: 400, statusText: 'Bad Request' });
-    http
-      .expectOne('/api/events?page=0')
-      .flush({ events: [event(1)], page: 0, totalPages: 2, totalEvents: 2 });
-    http
-      .expectOne('/api/events?page=1')
-      .flush({ events: [event(2)], page: 1, totalPages: 2, totalEvents: 2 });
-    await settle();
-    expect(page().textContent).toContain('Liste partielle');
-    expect(page().querySelectorAll('li.card')).toHaveLength(2);
+    await catalogue([
+      event(1, { status: 'SUSPENDU', reason: 'Signalement' }),
+      event(3),
+      event(4, { status: 'BROUILLON', title: 'Privé' }),
+      event(9, { status: 'ANNULE' }),
+      event(15, { status: 'TERMINE' }),
+    ]);
+    expect([...page().querySelectorAll('li.card h2')].map((h) => h.textContent)).toEqual([
+      'Concert 1',
+      'Concert 3',
+      'Concert 9',
+      'Concert 15',
+    ]);
+    expect(page().querySelector('[aria-label="Reprendre Concert 1"]')).not.toBeNull();
     http.verify();
   });
 
-  it('adds up the global statistics', async () => {
+  it('reports a failure instead of showing a short list', async () => {
+    await harness.navigateByUrl('/admin/events');
+    http
+      .expectOne('/api/events?page=0')
+      .flush({ events: [event(1)], page: 0, totalPages: 1, totalEvents: 1 });
+    http.expectOne('/api/events/pending').flush([]);
+    http.expectOne('/api/events/1').flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    expect(page().textContent).toContain('Chargement impossible');
+    expect(page().querySelectorAll('li.card')).toHaveLength(0);
+  });
+
+  it('derives the global figures from the seats left', async () => {
+    const tiers = (available: number | null, price = 100, capacity = 100) => ({
+      ticketCategories: [{ code: 'STD', name: 'Standard', price, capacity, available }],
+    });
     await harness.navigateByUrl('/admin');
     http.expectOne('/api/organizers?status=EN_ATTENTE').flush([{ id: 'a' }]);
-    http.expectOne('/api/events/pending').flush([event(9), event(8)]);
-    http
-      .expectOne('/api/events/admin')
-      .flush([
-        event(1),
-        event(2, { status: 'SUSPENDU' }),
-        event(3, { status: 'ANNULE', capacity: 1000 }),
-        event(9, { status: 'EN_ATTENTE' }),
-      ]);
-    http.expectOne('/api/events/admin/stats').flush({
-      sales: [
-        { eventId: 1, ticketsSold: 40, reservations: 15, revenue: 4000, daily: [] },
-        { eventId: 2, ticketsSold: 10, reservations: 5, revenue: 1000, daily: [] },
-      ],
-      expired: [
-        { eventId: 1, expired: 2 },
-        { eventId: 3, expired: 1 },
-      ],
-    });
-    await settle();
+    await catalogue([
+      event(1, tiers(60)),
+      event(2, { status: 'SUSPENDU', ...tiers(90, 50) }),
+      event(3, { status: 'ANNULE', ...tiers(10) }),
+      event(4, { status: 'EN_ATTENTE', ...tiers(null) }),
+      event(5, { status: 'BROUILLON', ...tiers(null) }),
+    ]);
     const figures = [...page().querySelectorAll('.figures dt')].map((dt) => [
       dt.textContent,
       dt.nextElementSibling!.textContent.replace(/\s/g, ' '),
     ]);
     expect(figures).toEqual([
       ['Événements actifs', '2'],
-      ['Billets vendus', '50'],
-      ['Revenus', '5 000 MAD'],
+      ['Places prises', '50'],
+      ['Valeur des places prises', '4 500 MAD'],
       ['Taux de remplissage', '25 %'],
-      ['Commandes expirées', '3'],
+      ['Commandes expirées', 'Non disponible'],
     ]);
-    expect(page().querySelector('.todo')?.textContent).toMatch(/1\s*compte\s+organisateur/);
+    const todo = page().querySelector('.todo')!.textContent;
+    expect(todo).toMatch(/1\s*compte\s+organisateur/);
+    expect(todo).toMatch(/1\s*événement\s+à valider/);
     http.verify();
-  });
-
-  it('keeps the rest of the dashboard when statistics are not available', async () => {
-    await harness.navigateByUrl('/admin');
-    http.expectOne('/api/organizers?status=EN_ATTENTE').flush([]);
-    http.expectOne('/api/events/pending').flush([]);
-    http.expectOne('/api/events/admin').flush([event(1)]);
-    http.expectOne('/api/events/admin/stats').flush(null, { status: 403, statusText: 'Forbidden' });
-    await settle();
-    expect(page().textContent).toContain('Statistiques de vente indisponibles');
-    expect(page().textContent).toContain('Événements par statut');
-  });
-
-  it('uses round steps on the sales axis', () => {
-    expect([0, 1, 1.5, 3, 7, 12, 240].map(niceStep)).toEqual([1, 1, 2, 5, 10, 20, 500]);
   });
 });

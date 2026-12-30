@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { AdminApi, adminError } from '../../core/admin-api';
 import { EventDetail } from '../../core/models';
@@ -21,17 +21,6 @@ export class AdminValidationPage {
 
   protected readonly categories = CATEGORY_NAMES;
   protected readonly pending = rxResource({ stream: () => this.api.pending() });
-  /** Only adds the organizers' names, so the queue works without it. */
-  private readonly catalogue = rxResource({ stream: () => this.api.events() });
-  protected readonly organizerNames = computed(
-    () =>
-      new Map(
-        (this.catalogue.hasValue() ? this.catalogue.value().events : []).map((event) => [
-          event.id,
-          event.organizerName,
-        ]),
-      ),
-  );
   protected readonly decisions = new Decisions<number, 'approve' | 'reject'>(() =>
     this.pending.reload(),
   );

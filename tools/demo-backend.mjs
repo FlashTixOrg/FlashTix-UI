@@ -110,23 +110,6 @@ submitted('Théâtre des Oudayas', 'THEATRE', 'Rabat', 'Kasbah des Oudayas', 36,
   ['STD', 'Standard', 90, 220],
 ]);
 
-/** Made-up confirmed sales of the last 30 days, added to the real bookings of this session. */
-const pastSales = events.slice(0, 9).map((e, i) => {
-  const t = e.ticketCategories[0];
-  const daily = Array.from({ length: 30 }, (_, d) => ({
-    day: serverTime(now() - d * DAY).slice(0, 10),
-    ticketsSold: (d * (i + 3) + i * 5) % 9,
-  }));
-  const ticketsSold = daily.reduce((sum, d) => sum + d.ticketsSold, 0);
-  return {
-    eventId: e.id,
-    daily,
-    ticketsSold,
-    reservations: Math.ceil(ticketsSold / 2),
-    revenue: ticketsSold * t.price,
-  };
-});
-
 const bookings = [];
 const queues = new Map(); // "event:client" -> { joined, token, expires }
 let nextBooking = 101;
@@ -457,6 +440,15 @@ function userOf(request, role) {
   }
 }
 
+/** An administrator may open an event of any status. */
+function isAdmin(request) {
+  try {
+    return Boolean(userOf(request, 'ADMIN'));
+  } catch {
+    return false;
+  }
+}
+
 /** Same transitions and refusals as EventService and OrganizerService. */
 function admin(request, path, url, body) {
   userOf(request, 'ADMIN');
@@ -471,44 +463,6 @@ function admin(request, path, url, body) {
   }
   if (get && path === '/api/events/pending') {
     return [200, events.filter((e) => e.status === 'EN_ATTENTE').map(publicDetail)];
-  }
-  if (get && path === '/api/events/admin') {
-    const name = (e) => organizers.find((o) => o.id === e.organizerId)?.companyName ?? null;
-    return [
-      200,
-      events
-        .filter((e) => e.status !== 'BROUILLON')
-        .map((e) => ({ ...publicDetail(e), organizerName: name(e) })),
-    ];
-  }
-  if (get && path === '/api/events/admin/stats') {
-    const count = (e, status) => bookings.filter((b) => b.eventId === e.id && b.status === status);
-    const sales = events
-      .filter((e) => e.status !== 'ANNULE')
-      .map((e) => {
-        const before = pastSales.find((s) => s.eventId === e.id);
-        const paid = count(e, 'CONFIRMED');
-        const sum = (field) => paid.reduce((total, b) => total + b[field], 0);
-        return {
-          eventId: e.id,
-          ticketsSold: (before?.ticketsSold ?? 0) + sum('quantity'),
-          reservations: (before?.reservations ?? 0) + paid.length,
-          revenue: (before?.revenue ?? 0) + sum('totalAmount'),
-          categories: [],
-          daily: [
-            ...(before?.daily ?? []),
-            ...paid.map((b) => ({
-              day: serverTime(b.created).slice(0, 10),
-              ticketsSold: b.quantity,
-            })),
-          ],
-        };
-      })
-      .filter((s) => s.reservations);
-    const expired = events
-      .map((e) => ({ eventId: e.id, expired: count(e, 'EXPIRED').length }))
-      .filter((e) => e.expired);
-    return [200, { sales, expired }];
   }
   let m = request.method === 'POST' && /^\/api\/organizers\/(\w+)\/(approve|reject)$/.exec(path);
   if (m) {
@@ -596,7 +550,9 @@ function api(request, url, body) {
   }
   if (route('GET', /^\/api\/events$/)) return [200, search(url.searchParams)];
   if ((m = route('GET', /^\/api\/events\/(\d+)$/))) {
-    const e = events.find((x) => x.id === Number(m[1]) && VISIBLE.includes(x.status));
+    const e = events.find(
+      (x) => x.id === Number(m[1]) && (VISIBLE.includes(x.status) || isAdmin(request)),
+    );
     return [200, e ? publicDetail(e) : refuse(404, 'Événement introuvable')];
   }
   if ((m = route('POST', /^\/demo\/bookings\/(\d+)$/))) {

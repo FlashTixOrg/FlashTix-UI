@@ -61,7 +61,7 @@ export class AdminEventsPage {
     return (this.catalogue.hasValue() ? this.catalogue.value().events : []).filter(
       (event) =>
         (!status || event.status === status) &&
-        fold(`${event.title} ${event.city} ${event.organizerName ?? ''}`).includes(wanted),
+        fold(`${event.title} ${event.city} ${event.venue}`).includes(wanted),
     );
   });
   protected readonly decisions = new Decisions<number, Kind>(() => this.catalogue.reload());

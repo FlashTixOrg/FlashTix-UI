@@ -79,8 +79,6 @@ The `ADMIN` endpoints on events and organizers serve the `/admin` pages.
 | PUT | `/api/events/{id}` | ORGANIZER | `EventRequest` / `EventDetail` |
 | POST | `/api/events/{id}/submit` | ORGANIZER | `EventDetail` |
 | GET | `/api/events/pending` | ADMIN | `EventDetail[]` |
-| GET | `/api/events/admin` | ADMIN | `(EventDetail & { organizerName })[]`, all statuses except `BROUILLON` |
-| GET | `/api/events/admin/stats` | ADMIN | `{ sales: Sales[]; expired: { eventId, expired }[] }`, per event |
 | POST | `/api/events/{id}/approve`, `/resume`, `/cancel` | ADMIN | `EventDetail` |
 | POST | `/api/events/{id}/reject`, `/suspend` | ADMIN | `ReasonRequest { reason }` / `EventDetail` |
 | PUT | `/api/organizers/me` | ORGANIZER | `OrganizerRequest { companyName }` / `OrganizerResponse` |
@@ -127,3 +125,4 @@ Each one sits behind the `DiscoveryService` or `ArtworkService` interface and ca
 5. **Events have no image**, and `BookingResponse` has no venue.
 6. **The Keycloak realm is not exported in the repo**, so the UI repo has its own in `tools/keycloak/`.
 7. **An organizer cannot sign up alone.** `PUT /api/organizers/me` already requires the `ORGANIZER` role, and no endpoint gives it. An administrator has to add it in Keycloak first.
+8. **No global statistics for the administrator**, and no list of suspended, ended or cancelled events. The `/admin` pages read every event by number and derive the figures from its stock. Expired orders and paid revenue cannot be known from there.

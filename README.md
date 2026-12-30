@@ -34,13 +34,14 @@ protected by `adminGuard`. Every service checks the role again.
 
 | Page | Use |
 | --- | --- |
-| `/admin` | Dashboard: active events, tickets sold, revenue, fill rate, expired orders, daily sales |
+| `/admin` | Dashboard: work to do, active events, seats taken and their value, fill rate |
 | `/admin/organizers` | Approve or refuse organizer accounts, withdraw an approval |
 | `/admin/validation` | Publish or refuse submitted events |
 | `/admin/events` | Every submitted event: suspend, resume, cancel with refunds |
 
-The dashboard figures and the full event list need `GET /api/events/admin` and `/api/events/admin/stats` in
-catalog-service. Without them, the list falls back to the public catalogue and the page says so.
+These pages only use endpoints the backend already has. It has no list of suspended or cancelled events, so
+the app reads the event numbers one by one. It has no global statistics either, so seats taken, their value
+and the fill rate come from the stock of each event. Expired orders are shown as not available.
 
 The login theme is in `tools/keycloak/theme`. It copies the app's tokens, so it follows them.
 
